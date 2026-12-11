@@ -46,6 +46,7 @@ describe('ParcelHistoryComponent API integration', () => {
   afterEach(() => {
     http.verify();
     sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    vi.restoreAllMocks();
   });
 
   it('loads live records and uses the search and date-range endpoints', () => {
@@ -218,6 +219,47 @@ describe('ParcelHistoryComponent API integration', () => {
       type: 'success',
       title: 'Parcel Deleted',
     });
+  });
+
+  it('prints the dynamic recipient without an attention label', async () => {
+    http.expectOne(PARCELS_API_URL).flush([parcel]);
+    fixture.detectChanges();
+
+    const originalDecode = Object.getOwnPropertyDescriptor(
+      HTMLImageElement.prototype,
+      'decode',
+    );
+    Object.defineProperty(HTMLImageElement.prototype, 'decode', {
+      configurable: true,
+      value: () => Promise.resolve(),
+    });
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    element
+      .querySelector<HTMLButtonElement>('.history-action--print')
+      ?.click();
+    fixture.detectChanges();
+
+    const receiver = element.querySelector('.print-label__receiver');
+    expect(receiver?.querySelector('h2')?.textContent?.trim()).toBe('TO');
+    expect(receiver?.textContent).toContain('Sample Recipient');
+    expect(receiver?.textContent).not.toContain('ATTN:');
+    expect(element.querySelector('.print-label__sender')?.textContent).toContain(
+      'FROM – SENDER DETAILS',
+    );
+    expect(element.querySelector('.print-label__logo')).not.toBeNull();
+    try {
+      await vi.waitFor(() => expect(print).toHaveBeenCalledOnce());
+    } finally {
+      if (originalDecode) {
+        Object.defineProperty(
+          HTMLImageElement.prototype,
+          'decode',
+          originalDecode,
+        );
+      } else {
+        Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
+      }
+    }
   });
 
   function setField(name: string, value: string): void {
