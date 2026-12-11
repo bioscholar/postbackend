@@ -244,7 +244,12 @@ describe('ParcelHistoryComponent API integration', () => {
     expect(receiver?.textContent).toContain('Sample Recipient');
     expect(receiver?.textContent).not.toContain('ATTN:');
     const sender = element.querySelector('.print-label__sender');
-    expect(sender?.textContent).not.toContain('FROM – SENDER DETAILS');
+    expect(
+      sender?.querySelector('.print-label__sender-title')?.textContent?.trim(),
+    ).toBe('FROM');
+    expect(sender?.querySelector('h1')?.textContent?.trim()).toBe(
+      'AROORA BIOTECH PVT LTD',
+    );
     expect(sender?.textContent).toContain('AROORA BIOTECH PVT LTD');
     expect(sender?.textContent).toContain('No 61/2A, Attur Main Road');
     expect(sender?.textContent).toContain('Phone no: 8925444005.');
