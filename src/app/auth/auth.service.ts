@@ -3,8 +3,9 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { AuthenticatedUser, isLoginResponse, LoginCredentials, LoginRequest } from './auth.models';
+import { environment } from '../../environments/environment';
 
-export const API_BASE_URL = 'http://localhost:8080/api';
+export const API_BASE_URL = environment.apiUrl;
 export const LOGIN_API_URL = `${API_BASE_URL}/auth/login`;
 export const AUTH_SESSION_STORAGE_KEY = 'aroora.auth.session.v1';
 

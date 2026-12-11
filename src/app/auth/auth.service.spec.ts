@@ -28,6 +28,13 @@ describe('AuthService', () => {
     sessionStorage.clear();
   });
 
+  it('uses the deployed Railway API base URL', () => {
+    expect(API_BASE_URL).toBe(
+      'https://arooracrobackend-production.up.railway.app/api',
+    );
+    expect(LOGIN_API_URL).toBe(`${API_BASE_URL}/auth/login`);
+  });
+
   it('posts the supplied identifier as username, persists the session, and excludes login from auth interception', () => {
     auth
       .login({
