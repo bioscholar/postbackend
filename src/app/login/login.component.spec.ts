@@ -40,6 +40,23 @@ describe('LoginComponent', () => {
     sessionStorage.clear();
   });
 
+  it('renders the login form without the welcome heading', () => {
+    expect(element.textContent).not.toContain('Welcome Back!');
+    expect(element.querySelector('.brand__logo')?.getAttribute('src')).toBe(
+      '/aroora-logo.webp',
+    );
+    expect(element.querySelector('label[for="identifier"]')?.textContent).toContain(
+      'Username or Email Address',
+    );
+    expect(element.querySelector('label[for="password"]')?.textContent).toContain(
+      'Password',
+    );
+    expect(element.querySelector('.visibility-button')).not.toBeNull();
+    expect(element.textContent).toContain('Remember Me');
+    expect(element.textContent).toContain('Forgot Password?');
+    expect(element.querySelector('.submit-button')?.textContent).toContain('Sign In');
+  });
+
   it('submits an email identifier as username, stores the session, and routes the admin', () => {
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     setField('identifier', 'ui-test@example.invalid');

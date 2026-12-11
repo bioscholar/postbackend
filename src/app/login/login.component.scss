@@ -80,17 +80,8 @@
   display: block;
   width: min(100%, 250px);
   height: auto;
-  margin: 0 0 31px;
-  object-fit: contain;
-}
-
-.brand h1 {
   margin: 0;
-  color: #75ddd0;
-  font-size: clamp(1.8rem, 5vw, 2rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.18;
+  object-fit: contain;
 }
 
 .field {
@@ -347,11 +338,6 @@
 
   .brand__logo {
     width: min(100%, 220px);
-    margin-bottom: 25px;
-  }
-
-  .brand h1 {
-    font-size: 1.8rem;
   }
 
   .field {
@@ -388,7 +374,6 @@
 
   .brand__logo {
     width: min(100%, 210px);
-    margin-bottom: 21px;
   }
 
   .field {
