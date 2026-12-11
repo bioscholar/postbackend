@@ -1,0 +1,230 @@
+<div class="dashboard">
+  <header class="topbar">
+    <button
+      class="topbar__menu"
+      type="button"
+      aria-label="Toggle sidebar"
+      aria-controls="dashboard-sidebar"
+      [attr.aria-expanded]="sidebarOpen"
+      (click)="toggleSidebar()"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+    <img class="topbar__logo" src="/aroora-logo.webp" alt="Aroora" />
+    <span class="topbar__divider" aria-hidden="true"></span>
+    <span class="topbar__product">Parcel Management</span>
+    <app-profile-menu></app-profile-menu>
+  </header>
+
+  <div class="dashboard-layout">
+    <aside
+      id="dashboard-sidebar"
+      class="sidebar"
+      [class.sidebar--collapsed]="!sidebarOpen"
+      [attr.aria-hidden]="!sidebarOpen"
+      aria-label="Sidebar"
+    >
+      <nav class="sidebar__navigation" aria-label="Main navigation">
+        @if (auth.isAdmin()) {
+          <a
+            class="sidebar__item"
+            routerLink="/dashboard"
+            aria-current="page"
+            [attr.tabindex]="sidebarOpen ? 0 : -1"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6V10Z" />
+            </svg>
+            <span>Dashboard</span>
+          </a>
+        }
+        <a
+          class="sidebar__item"
+          routerLink="/create-parcel"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Create Parcel</span>
+        </a>
+        <a
+          class="sidebar__item"
+          routerLink="/profile"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+          </svg>
+          <span>Profile</span>
+        </a>
+        @if (auth.isAdmin()) {
+          <a
+            class="sidebar__item"
+            routerLink="/user-management"
+            [attr.tabindex]="sidebarOpen ? 0 : -1"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6" />
+            </svg>
+            <span>User Management</span>
+          </a>
+        }
+      </nav>
+    </aside>
+    <main class="dashboard-main">
+      <section class="parcel-workspace">
+        <form class="parcel-form" [formGroup]="parcelForm" novalidate>
+          <section class="form-section form-section--sender" aria-labelledby="sender-heading">
+            <div class="form-section__heading">
+              <h1 id="sender-heading">Our Company Address</h1>
+            </div>
+            <label class="form-field">
+              <span>Sender Address</span>
+              <textarea
+                rows="4"
+                formControlName="senderAddress"
+                autocomplete="street-address"
+                [attr.aria-invalid]="parcelForm.controls.senderAddress.touched && parcelForm.controls.senderAddress.invalid"
+              ></textarea>
+              @if (parcelForm.controls.senderAddress.touched && parcelForm.controls.senderAddress.hasError('required')) {
+                <span class="form-field__error">Enter the sender address.</span>
+              }
+            </label>
+          </section>
+
+          <section class="form-section" aria-labelledby="recipient-heading">
+            <div class="form-section__heading">
+              <h2 id="recipient-heading">Client / Recipient Details</h2>
+            </div>
+            <div class="form-grid form-grid--recipient">
+              <label class="form-field">
+                <span>Client Name</span>
+                <input
+                  type="text"
+                  formControlName="clientName"
+                  autocomplete="name"
+                  [attr.aria-invalid]="parcelForm.controls.clientName.touched && parcelForm.controls.clientName.invalid"
+                />
+                @if (parcelForm.controls.clientName.touched && parcelForm.controls.clientName.hasError('required')) {
+                  <span class="form-field__error">Enter the client name.</span>
+                }
+              </label>
+              <label class="form-field">
+                <span>Mobile Number</span>
+                <input
+                  type="tel"
+                  formControlName="mobileNumber"
+                  autocomplete="tel"
+                  [attr.aria-invalid]="parcelForm.controls.mobileNumber.touched && parcelForm.controls.mobileNumber.invalid"
+                />
+                @if (parcelForm.controls.mobileNumber.touched && parcelForm.controls.mobileNumber.hasError('required')) {
+                  <span class="form-field__error">Enter the mobile number.</span>
+                }
+              </label>
+              <label class="form-field form-field--wide">
+                <span>Client Address</span>
+                <textarea
+                  rows="3"
+                  formControlName="clientAddress"
+                  autocomplete="street-address"
+                  [attr.aria-invalid]="parcelForm.controls.clientAddress.touched && parcelForm.controls.clientAddress.invalid"
+                ></textarea>
+                @if (parcelForm.controls.clientAddress.touched && parcelForm.controls.clientAddress.hasError('required')) {
+                  <span class="form-field__error">Enter the client address.</span>
+                }
+              </label>
+            </div>
+          </section>
+
+          <section class="form-section" aria-labelledby="parcel-heading">
+            <div class="form-section__heading">
+              <h2 id="parcel-heading">Parcel Details</h2>
+            </div>
+            <div class="form-grid form-grid--parcel">
+              <label class="form-field">
+                <span>Product</span>
+                <input
+                  type="text"
+                  formControlName="product"
+                  [attr.aria-invalid]="parcelForm.controls.product.touched && parcelForm.controls.product.invalid"
+                />
+                @if (parcelForm.controls.product.touched && parcelForm.controls.product.hasError('required')) {
+                  <span class="form-field__error">Enter the product.</span>
+                }
+              </label>
+              <label class="form-field">
+                <span>Sample Invoice</span>
+                <select formControlName="sampleInvoice">
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </label>
+              <label class="form-field">
+                <span>Quality</span>
+                <input
+                  type="text"
+                  formControlName="quality"
+                  [attr.aria-invalid]="parcelForm.controls.quality.touched && parcelForm.controls.quality.invalid"
+                />
+                @if (parcelForm.controls.quality.touched && parcelForm.controls.quality.hasError('required')) {
+                  <span class="form-field__error">Enter the quality.</span>
+                }
+              </label>
+            </div>
+          </section>
+
+          <section class="form-section form-section--courier" aria-labelledby="courier-heading">
+            <div class="form-section__heading">
+              <h2 id="courier-heading">Courier Details</h2>
+            </div>
+            <label class="form-field">
+              <span>Parcel Company Name</span>
+              <input
+                type="text"
+                formControlName="parcelCompanyName"
+                [attr.aria-invalid]="parcelForm.controls.parcelCompanyName.touched && parcelForm.controls.parcelCompanyName.invalid"
+              />
+              @if (parcelForm.controls.parcelCompanyName.touched && parcelForm.controls.parcelCompanyName.hasError('required')) {
+                <span class="form-field__error">Enter the parcel company name.</span>
+              }
+            </label>
+          </section>
+
+          <div class="form-actions">
+            <button class="print-button" type="button" (click)="printParcel()">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7v-7Z" />
+                <path d="M17 11h.01" />
+              </svg>
+              <span>Print Parcel</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="print-label" aria-label="Parcel address label">
+        <section class="print-label__receiver">
+          <h2>TO</h2>
+          <p class="print-address__attention">
+            ATTN: <strong>{{ parcelForm.controls.clientName.value }}</strong>
+          </p>
+          <p class="print-address__line">{{ parcelForm.controls.clientAddress.value }}</p>
+          <p class="print-address__phone">Ph: {{ parcelForm.controls.mobileNumber.value }}</p>
+        </section>
+        <header class="print-label__sender">
+          <img class="print-label__logo" src="/aroora-logo.png" alt="Aroora company logo" />
+          <div class="print-label__company">
+            <p class="print-label__sender-title">FROM – SENDER DETAILS</p>
+            <h1>AROORA BIOTECH PVT LTD</h1>
+            <p>No 61/2A, Attur Main Road, Rasipuram,</p>
+            <p>Namakkal - 637406, Tamil Nadu, India.</p>
+            <p>Phone no: 89254 44005.</p>
+          </div>
+        </header>
+      </section>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,287 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { API_BASE_URL } from '../auth/auth.service';
+
+export type SampleInvoice = 'Yes' | 'No';
+
+export interface ParcelProduct {
+  productName: string;
+  quality: string;
+  sampleInvoice: SampleInvoice;
+}
+
+export interface ParcelRequest {
+  companyAddress: string;
+  companyMobileNumber: string;
+  clientName: string;
+  mobileNumber: string;
+  flatNoDoorNo: string;
+  pinCode: string;
+  addressLine1: string;
+  addressLine2: string;
+  city: string;
+  district: string;
+  state: string;
+  parcelCompanyName: string;
+  parcelDate: string;
+  products: ParcelProduct[];
+}
+
+export type CreateParcelRequest = ParcelRequest;
+export type UpdateParcelRequest = ParcelRequest;
+
+export interface CreatedParcelResponse {
+  id: string | null;
+  parcelNumber: string;
+}
+
+export interface ParcelRecord extends ParcelRequest {
+  id: string;
+  parcelNumber: string;
+}
+
+export const PARCELS_API_URL = `${API_BASE_URL}/parcels`;
+
+@Injectable({ providedIn: 'root' })
+export class ParcelService {
+  private readonly http = inject(HttpClient);
+
+  createParcel(request: CreateParcelRequest): Observable<CreatedParcelResponse> {
+    return this.http
+      .post<unknown>(PARCELS_API_URL, request)
+      .pipe(map(parseCreatedParcel));
+  }
+
+  getAllParcels(): Observable<ParcelRecord[]> {
+    return this.http
+      .get<unknown>(PARCELS_API_URL)
+      .pipe(map(parseParcelList));
+  }
+
+  getParcelById(id: string): Observable<ParcelRecord> {
+    return this.http
+      .get<unknown>(`${PARCELS_API_URL}/${encodeURIComponent(id)}`)
+      .pipe(map(parseParcel));
+  }
+
+  updateParcel(id: string, request: UpdateParcelRequest): Observable<void> {
+    return this.http
+      .put<unknown>(
+        `${PARCELS_API_URL}/${encodeURIComponent(id)}`,
+        request,
+      )
+      .pipe(map(() => undefined));
+  }
+
+  deleteParcel(id: string): Observable<void> {
+    return this.http
+      .delete<unknown>(`${PARCELS_API_URL}/${encodeURIComponent(id)}`)
+      .pipe(map(() => undefined));
+  }
+
+  searchParcels(clientName: string): Observable<ParcelRecord[]> {
+    const params = new HttpParams().set('clientName', clientName);
+    return this.http
+      .get<unknown>(`${PARCELS_API_URL}/search`, { params })
+      .pipe(map(parseParcelList));
+  }
+
+  getParcelsByDateRange(
+    fromDate: string,
+    toDate: string,
+  ): Observable<ParcelRecord[]> {
+    const params = new HttpParams()
+      .set('fromDate', fromDate)
+      .set('toDate', toDate);
+    return this.http
+      .get<unknown>(`${PARCELS_API_URL}/date-range`, { params })
+      .pipe(map(parseParcelList));
+  }
+}
+
+function parseCreatedParcel(value: unknown): CreatedParcelResponse {
+  const record = unwrapRecord(value);
+  const parcelNumber = readString(
+    record,
+    'parcelNumber',
+    'generatedParcelNumber',
+    'parcelNo',
+  );
+  if (!parcelNumber) {
+    throw new Error('The create-parcel response did not include a parcel number.');
+  }
+
+  const id = readIdentifier(record, 'id', 'parcelId');
+  return { id, parcelNumber };
+}
+
+function parseParcelList(value: unknown): ParcelRecord[] {
+  let entries: unknown = value;
+  if (!Array.isArray(entries) && isObject(entries)) {
+    entries = entries['data'] ?? entries['parcels'] ?? entries['content'];
+  }
+  if (!Array.isArray(entries)) {
+    throw new Error('The parcel-list response has an invalid format.');
+  }
+  return entries.map(parseParcel);
+}
+
+function parseParcel(value: unknown): ParcelRecord {
+  const record = unwrapRecord(value);
+  const id = readIdentifier(record, 'id', 'parcelId');
+  const parcelNumber = readString(record, 'parcelNumber', 'generatedParcelNumber');
+  const companyAddress = readString(record, 'companyAddress', 'senderAddress');
+  const companyMobileNumber = readString(
+    record,
+    'companyMobileNumber',
+    'senderMobileNumber',
+  );
+  const clientName = readString(record, 'clientName');
+  const mobileNumber = readString(record, 'mobileNumber');
+  const parcelCompanyName = readString(record, 'parcelCompanyName');
+  const parcelDate = readString(record, 'parcelDate', 'sentDate', 'registrationDate');
+  const products = parseProducts(record['products']);
+  const address = readAddress(record);
+
+  if (
+    !id ||
+    !parcelNumber ||
+    companyAddress === null ||
+    companyMobileNumber === null ||
+    clientName === null ||
+    mobileNumber === null ||
+    parcelCompanyName === null ||
+    parcelDate === null ||
+    !address ||
+    !products
+  ) {
+    throw new Error('The parcel response does not match the expected parcel structure.');
+  }
+
+  return {
+    id,
+    parcelNumber,
+    companyAddress,
+    companyMobileNumber,
+    clientName,
+    mobileNumber,
+    ...address,
+    parcelCompanyName,
+    parcelDate,
+    products,
+  };
+}
+
+function unwrapRecord(value: unknown): Record<string, unknown> {
+  let current = value;
+  while (isObject(current) && 'data' in current) {
+    current = current['data'];
+  }
+  if (!isObject(current)) {
+    throw new Error('The parcel API returned an invalid response.');
+  }
+  return current;
+}
+
+function readAddress(
+  record: Record<string, unknown>,
+): Pick<
+  ParcelRequest,
+  | 'flatNoDoorNo'
+  | 'pinCode'
+  | 'addressLine1'
+  | 'addressLine2'
+  | 'city'
+  | 'district'
+  | 'state'
+> | null {
+  const nested = isObject(record['receiverAddress'])
+    ? record['receiverAddress']
+    : record;
+  const flatNoDoorNo = readString(nested, 'flatNoDoorNo');
+  const pinCode = readString(nested, 'pinCode');
+  const addressLine1 = readString(nested, 'addressLine1');
+  const addressLine2 = readString(nested, 'addressLine2');
+  const city = readString(nested, 'city');
+  const district = readString(nested, 'district');
+  const state = readString(nested, 'state');
+
+  if (
+    flatNoDoorNo === null ||
+    pinCode === null ||
+    addressLine1 === null ||
+    addressLine2 === null ||
+    city === null ||
+    district === null ||
+    state === null
+  ) {
+    return null;
+  }
+
+  return {
+    flatNoDoorNo,
+    pinCode,
+    addressLine1,
+    addressLine2,
+    city,
+    district,
+    state,
+  };
+}
+
+function parseProducts(value: unknown): ParcelProduct[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const products: ParcelProduct[] = [];
+  for (const item of value) {
+    if (!isObject(item)) {
+      return null;
+    }
+    const productName = readString(item, 'productName');
+    const quality = readString(item, 'quality');
+    const sampleInvoice = item['sampleInvoice'];
+    if (
+      productName === null ||
+      quality === null ||
+      (sampleInvoice !== 'Yes' && sampleInvoice !== 'No')
+    ) {
+      return null;
+    }
+    products.push({ productName, quality, sampleInvoice });
+  }
+  return products;
+}
+
+function readIdentifier(
+  record: Record<string, unknown>,
+  ...keys: string[]
+): string | null {
+  for (const key of keys) {
+    const value = record[key];
+    if (
+      (typeof value === 'string' && value.trim().length > 0) ||
+      (typeof value === 'number' && Number.isFinite(value))
+    ) {
+      return String(value);
+    }
+  }
+  return null;
+}
+
+function readString(
+  record: Record<string, unknown>,
+  ...keys: string[]
+): string | null {
+  for (const key of keys) {
+    if (typeof record[key] === 'string') {
+      return record[key] as string;
+    }
+  }
+  return null;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

@@ -1,0 +1,503 @@
+<div class="dashboard">
+  <header class="topbar">
+    <button
+      class="topbar__menu"
+      type="button"
+      aria-label="Toggle sidebar"
+      aria-controls="parcel-history-sidebar"
+      [attr.aria-expanded]="sidebarOpen"
+      (click)="toggleSidebar()"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+    <img class="topbar__logo" src="/aroora-logo.webp" alt="Aroora" />
+    <span class="topbar__divider" aria-hidden="true"></span>
+    <span class="topbar__product">Parcel Management</span>
+    <app-profile-menu></app-profile-menu>
+  </header>
+
+  <div class="dashboard-layout">
+    <aside
+      id="parcel-history-sidebar"
+      class="sidebar"
+      [class.sidebar--collapsed]="!sidebarOpen"
+      [attr.aria-hidden]="!sidebarOpen"
+      aria-label="Sidebar"
+    >
+      <nav class="sidebar__navigation" aria-label="Main navigation">
+        <a
+          class="sidebar__item"
+          routerLink="/create-parcel"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v18M3 12h18" />
+          </svg>
+          <span>Create Parcel</span>
+        </a>
+        <a
+          class="sidebar__item"
+          routerLink="/parcel-history"
+          aria-current="page"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 5h16v15H4zM8 9h8M8 13h8M8 17h5" />
+          </svg>
+          <span>Parcel History</span>
+        </a>
+        @if (auth.isAdmin()) {
+          <a
+            class="sidebar__item"
+            routerLink="/parcel-reports"
+            [attr.tabindex]="sidebarOpen ? 0 : -1"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-6" />
+            </svg>
+            <span>Parcel Reports</span>
+          </a>
+        }
+        <a
+          class="sidebar__item"
+          routerLink="/profile"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+          </svg>
+          <span>Profile</span>
+        </a>
+        @if (auth.isAdmin()) {
+          <a
+            class="sidebar__item"
+            routerLink="/user-management"
+            [attr.tabindex]="sidebarOpen ? 0 : -1"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6" />
+            </svg>
+            <span>User Management</span>
+          </a>
+        }
+      </nav>
+    </aside>
+
+    <main class="dashboard-main">
+      <section class="parcel-workspace">
+        <div class="parcel-form history-panel">
+          <div class="history-heading">
+            <h1>Parcel History</h1>
+          </div>
+
+          <form class="history-filters" [formGroup]="filterForm">
+            <label class="history-filter">
+              <span>Search parcels</span>
+              <span class="history-filter__search">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="10.8" cy="10.8" r="6.8" />
+                  <path d="m16 16 4.5 4.5" />
+                </svg>
+                <input
+                  type="search"
+                  formControlName="search"
+                  placeholder="Search by client name"
+                />
+              </span>
+            </label>
+            <label class="history-filter">
+              <span>Courier Company</span>
+              <select formControlName="courier">
+                <option value="">All courier companies</option>
+                @for (courier of courierOptions; track courier) {
+                  <option [value]="courier">{{ courier }}</option>
+                }
+              </select>
+            </label>
+            <label class="history-filter">
+              <span>Start Date</span>
+              <input type="date" formControlName="startDate" />
+            </label>
+            <label class="history-filter">
+              <span>End Date</span>
+              <input type="date" formControlName="endDate" />
+            </label>
+            <button
+              class="history-filter__apply"
+              type="button"
+              (click)="applyFilters()"
+            >
+              Apply Filter
+            </button>
+            <button
+              class="history-filter__clear"
+              type="button"
+              [disabled]="!filtersActive"
+              (click)="clearFilters()"
+            >
+              Clear Filters
+            </button>
+          </form>
+          @if (filterError) {
+            <p class="history-filter-error" role="alert">{{ filterError }}</p>
+          }
+
+          @if (statusMessage()) {
+            <p
+              class="save-message"
+              [class.save-message--error]="statusType() === 'error'"
+              [attr.role]="statusType() === 'error' ? 'alert' : 'status'"
+              aria-live="polite"
+            >
+              {{ statusMessage() }}
+            </p>
+          }
+
+          @if (loading()) {
+            <p class="history-empty" role="status">Loading parcel records…</p>
+          } @else if (statusType() === 'error' && parcels().length === 0) {
+            <p class="history-empty history-empty--error" role="alert">
+              Failed to load parcel records.
+            </p>
+          } @else if (parcels().length === 0) {
+            <p class="history-empty">No parcel records found.</p>
+          } @else if (filteredParcels.length === 0) {
+            <p class="history-empty">No Records Found</p>
+          }
+
+          @if (selectedParcel(); as selected) {
+            <section class="history-detail" aria-labelledby="parcel-detail-heading">
+              <header class="history-detail__heading">
+                <div>
+                  <p class="history-detail__eyebrow">PARCEL DETAILS</p>
+                  <h2 id="parcel-detail-heading">{{ selected.parcelNumber }}</h2>
+                </div>
+                <button
+                  class="history-action"
+                  type="button"
+                  (click)="closeDetails()"
+                >
+                  Close
+                </button>
+              </header>
+              <div class="history-record__details">
+                <p><strong>Parcel Date</strong>{{ selected.parcelDate | date:'mediumDate' }}</p>
+                <p><strong>Client Name</strong>{{ selected.clientName }}</p>
+                <p><strong>Mobile Number</strong>{{ selected.mobileNumber }}</p>
+                <p><strong>Company Address</strong>{{ selected.companyAddress }}</p>
+                <p><strong>Company Mobile Number</strong>{{ selected.companyMobileNumber }}</p>
+                <p><strong>Flat No / Door No</strong>{{ selected.flatNoDoorNo }}</p>
+                <p><strong>Address Line 1</strong>{{ selected.addressLine1 }}</p>
+                <p><strong>Address Line 2</strong>{{ selected.addressLine2 || '—' }}</p>
+                <p><strong>City</strong>{{ selected.city }}</p>
+                <p><strong>District</strong>{{ selected.district }}</p>
+                <p><strong>State</strong>{{ selected.state }}</p>
+                <p><strong>PIN Code</strong>{{ selected.pinCode }}</p>
+                <p><strong>Parcel Company Name</strong>{{ selected.parcelCompanyName }}</p>
+                <div class="history-record__products">
+                  @for (product of selected.products; track $index; let i = $index) {
+                    <p>
+                      <strong>Product {{ i + 1 }}</strong>{{ product.productName }}
+                      <span>Quality: {{ product.quality }}</span>
+                      <span>Sample Invoice: {{ product.sampleInvoice }}</span>
+                    </p>
+                  }
+                </div>
+              </div>
+            </section>
+          }
+
+          <div class="history-list">
+            @for (parcel of filteredParcels; track parcel.id) {
+              <article
+                class="history-record"
+              >
+                <div class="history-record__heading">
+                  <div>
+                    <div class="history-record__title">
+                      <h2>{{ parcel.clientName }}</h2>
+                    </div>
+                    <p class="history-record__id">Parcel Number: {{ parcel.parcelNumber }}</p>
+                    <p class="history-record__meta">
+                      Parcel Date: {{ parcel.parcelDate | date:'mediumDate' }}
+                      <span aria-hidden="true">·</span>
+                      Products: {{ parcel.products.length }}
+                    </p>
+                  </div>
+                  <div class="history-record__actions">
+                    <button
+                      class="history-action"
+                      type="button"
+                      [disabled]="loadingParcelId() === parcel.id"
+                      (click)="viewParcel(parcel)"
+                    >
+                      {{ loadingParcelId() === parcel.id ? 'Loading…' : 'View' }}
+                    </button>
+                    <button
+                      class="history-action history-action--print"
+                      type="button"
+                      [disabled]="isPreparingPrint"
+                      (click)="printAddress(parcel)"
+                    >
+                      {{ isPreparingPrint ? 'Preparing…' : 'Print Address' }}
+                    </button>
+                    <button
+                      class="history-action history-action--edit"
+                      type="button"
+                      [disabled]="loadingParcelId() === parcel.id"
+                      [attr.aria-expanded]="editingParcel()?.id === parcel.id"
+                      (click)="editParcel(parcel)"
+                    >
+                      Edit
+                    </button>
+                    @if (auth.isAdmin()) {
+                      <button
+                        class="history-action history-action--delete"
+                        type="button"
+                        [disabled]="deletingParcelId() === parcel.id"
+                        (click)="deleteParcel(parcel)"
+                      >
+                        {{ deletingParcelId() === parcel.id ? 'Deleting…' : 'Delete' }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <div class="history-record__details">
+                  <p><strong>Mobile Number</strong>{{ parcel.mobileNumber }}</p>
+                  <p><strong>Company Mobile Number</strong>{{ parcel.senderMobileNumber }}</p>
+                  <p><strong>Parcel Date</strong>{{ parcel.parcelDate | date:'mediumDate' }}</p>
+                  <p><strong>City</strong>{{ parcel.city }}</p>
+                  <p><strong>District</strong>{{ parcel.district }}</p>
+                  <p class="history-record__address">
+                    <strong>Client Address</strong>{{ parcel.clientAddress }}
+                  </p>
+                  <p class="history-record__address">
+                    <strong>Sender Company</strong>{{ parcel.senderAddress }}
+                  </p>
+                  <div class="history-record__products">
+                    @for (product of parcel.products; track $index; let i = $index) {
+                      <p>
+                        <strong>Product {{ i + 1 }}</strong>{{ product.productName }}
+                        <span>Quality: {{ product.quality }}</span>
+                        <span>Sample Invoice: {{ product.sampleInvoice }}</span>
+                      </p>
+                    }
+                  </div>
+                  <p><strong>Parcel Company Name</strong>{{ parcel.parcelCompanyName }}</p>
+                </div>
+
+                @if (editingParcel()?.id === parcel.id) {
+                  <form class="history-edit" [formGroup]="editForm" novalidate>
+                    <div class="form-grid form-grid--recipient">
+                      <label class="form-field">
+                        <span>Our Company Address</span>
+                        <textarea rows="3" formControlName="companyAddress" required></textarea>
+                        @if (editForm.controls.companyAddress.touched && editForm.controls.companyAddress.hasError('required')) {
+                          <span class="form-field__error">Enter the sender address.</span>
+                        }
+                      </label>
+                      <label class="form-field">
+                        <span>Company Mobile Number</span>
+                        <input type="tel" inputmode="numeric" maxlength="10" formControlName="companyMobileNumber" required />
+                        @if (editForm.controls.companyMobileNumber.touched && editForm.controls.companyMobileNumber.hasError('pattern')) {
+                          <span class="form-field__error">Enter a valid company mobile number.</span>
+                        }
+                      </label>
+                      <label class="form-field">
+                        <span>Parcel Date</span>
+                        <input type="date" formControlName="parcelDate" required />
+                      </label>
+                    </div>
+                    <div class="form-grid form-grid--recipient">
+                      <label class="form-field">
+                        <span>Client Name</span>
+                        <input type="text" formControlName="clientName" required />
+                        @if (editForm.controls.clientName.touched && editForm.controls.clientName.hasError('required')) {
+                          <span class="form-field__error">Enter the client name.</span>
+                        }
+                      </label>
+                      <label class="form-field">
+                        <span>Mobile Number</span>
+                        <input type="tel" inputmode="numeric" maxlength="10" formControlName="mobileNumber" required />
+                        @if (editForm.controls.mobileNumber.touched && editForm.controls.mobileNumber.hasError('required')) {
+                          <span class="form-field__error">Enter the mobile number.</span>
+                        } @else if (editForm.controls.mobileNumber.touched && editForm.controls.mobileNumber.hasError('pattern')) {
+                          <span class="form-field__error">Mobile number must contain exactly 10 digits.</span>
+                        }
+                      </label>
+                    </div>
+                    <div class="form-grid form-grid--recipient" formGroupName="receiverAddress">
+                      <label class="form-field">
+                        <span>Flat No / Door No</span>
+                        <input type="text" formControlName="flatNoDoorNo" placeholder="e.g. Flat 4B, Door 12" required />
+                        @if (editForm.controls.receiverAddress.controls.flatNoDoorNo.touched && editForm.controls.receiverAddress.controls.flatNoDoorNo.hasError('required')) {
+                          <span class="form-field__error">Enter the flat or door number.</span>
+                        }
+                      </label>
+                      <label class="form-field">
+                        <span>PIN Code</span>
+                        <input type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" formControlName="pinCode" placeholder="6-digit PIN code" required />
+                        @if (editForm.controls.receiverAddress.controls.pinCode.touched && editForm.controls.receiverAddress.controls.pinCode.hasError('required')) {
+                          <span class="form-field__error">Enter the PIN code.</span>
+                        } @else if (editForm.controls.receiverAddress.controls.pinCode.touched && editForm.controls.receiverAddress.controls.pinCode.hasError('pattern')) {
+                          <span class="form-field__error">PIN code must contain exactly 6 digits.</span>
+                        }
+                      </label>
+                      <label class="form-field">
+                        <span>Address Line 1</span>
+                        <input type="text" formControlName="addressLine1" placeholder="Street address, building" required />
+                        @if (editForm.controls.receiverAddress.controls.addressLine1.touched && editForm.controls.receiverAddress.controls.addressLine1.hasError('required')) {
+                          <span class="form-field__error">Enter address line 1.</span>
+                        }
+                      </label>
+                      <label class="form-field">
+                        <span>Address Line 2 <small>(Optional)</small></span>
+                        <input type="text" formControlName="addressLine2" placeholder="Landmark, area" />
+                      </label>
+                      <label class="form-field">
+                        <span>City</span>
+                        <input type="text" formControlName="city" placeholder="City" required />
+                        @if (editForm.controls.receiverAddress.controls.city.touched && editForm.controls.receiverAddress.controls.city.hasError('required')) {
+                          <span class="form-field__error">Enter the city.</span>
+                        }
+                      </label>
+                      <label class="form-field">
+                        <span>District</span>
+                        <input type="text" formControlName="district" placeholder="District" required />
+                        @if (editForm.controls.receiverAddress.controls.district.touched && editForm.controls.receiverAddress.controls.district.hasError('required')) {
+                          <span class="form-field__error">Enter the district.</span>
+                        }
+                      </label>
+                      <label class="form-field">
+                        <span>State</span>
+                        <input type="text" formControlName="state" placeholder="State" required />
+                        @if (editForm.controls.receiverAddress.controls.state.touched && editForm.controls.receiverAddress.controls.state.hasError('required')) {
+                          <span class="form-field__error">Enter the state.</span>
+                        }
+                      </label>
+                    </div>
+
+                    <div class="history-edit__products" formArrayName="products">
+                      @for (product of products.controls; track product; let i = $index) {
+                        <div class="history-edit__product" [formGroupName]="i">
+                          <div class="history-edit__product-heading">
+                            <h3>Product {{ i + 1 }}</h3>
+                            <button
+                              class="product-entry__remove"
+                              type="button"
+                              [attr.aria-label]="'Remove Product ' + (i + 1)"
+                              (click)="removeEditProduct(i)"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                          <div class="form-grid form-grid--parcel">
+                            <label class="form-field">
+                              <span>Product Name</span>
+                              <input type="text" formControlName="productName" required />
+                              @if (product.controls.productName.touched && product.controls.productName.hasError('required')) {
+                                <span class="form-field__error">Enter the product name.</span>
+                              }
+                            </label>
+                            <label class="form-field">
+                              <span>Quality</span>
+                              <input type="text" formControlName="quality" required />
+                              @if (product.controls.quality.touched && product.controls.quality.hasError('required')) {
+                                <span class="form-field__error">Enter the product quality.</span>
+                              }
+                            </label>
+                            <label class="form-field">
+                              <span>Sample Invoice</span>
+                              <select formControlName="sampleInvoice" required>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                              </select>
+                            </label>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                    <button
+                      class="history-action"
+                      type="button"
+                      (click)="addEditProduct()"
+                    >
+                      Add Product
+                    </button>
+
+                    <label class="form-field">
+                      <span>Parcel Company Name</span>
+                      <input type="text" formControlName="parcelCompanyName" required />
+                      @if (editForm.controls.parcelCompanyName.touched && editForm.controls.parcelCompanyName.hasError('required')) {
+                        <span class="form-field__error">Enter the parcel company name.</span>
+                      }
+                    </label>
+                    <div class="form-actions">
+                      <button
+                        class="print-button"
+                        type="button"
+                        [disabled]="savingChanges()"
+                        (click)="saveChanges()"
+                      >
+                        {{ savingChanges() ? 'Saving…' : 'Save Changes' }}
+                      </button>
+                      <button class="history-action" type="button" (click)="cancelEdit()">
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                }
+              </article>
+            }
+          </div>
+        </div>
+      </section>
+
+      @if (printingParcel; as parcel) {
+        <section
+          #printLabel
+          class="print-label"
+          aria-label="Sender and receiver address label"
+          [attr.aria-busy]="isPreparingPrint"
+        >
+          <section class="print-label__receiver">
+            <h2>TO</h2>
+            <p class="print-address__attention">
+              ATTN: <strong>{{ parcel.clientName }}</strong>
+            </p>
+            @if (parcel.receiverAddress.flatNoDoorNo) {
+              <p class="print-address__line">{{ parcel.receiverAddress.flatNoDoorNo }}</p>
+            }
+            <p class="print-address__line">{{ parcel.receiverAddress.addressLine1 }}</p>
+            @if (parcel.receiverAddress.addressLine2) {
+              <p class="print-address__line">{{ parcel.receiverAddress.addressLine2 }}</p>
+            }
+            @if (parcel.receiverAddress.city || parcel.receiverAddress.district || parcel.receiverAddress.state || parcel.receiverAddress.pinCode) {
+              <p class="print-address__line">
+                {{ parcel.receiverAddress.city }}{{ parcel.receiverAddress.city && parcel.receiverAddress.district ? ', ' : '' }}{{ parcel.receiverAddress.district }}{{ (parcel.receiverAddress.city || parcel.receiverAddress.district) && parcel.receiverAddress.state ? ', ' : '' }}{{ parcel.receiverAddress.state }}{{ parcel.receiverAddress.pinCode ? ' – ' + parcel.receiverAddress.pinCode : '' }}
+              </p>
+            }
+            <p class="print-address__phone">Ph: {{ parcel.mobileNumber }}</p>
+          </section>
+          <header class="print-label__sender">
+            <img
+              class="print-label__logo"
+              src="/aroora-logo.png"
+              alt="Aroora company logo"
+            />
+            <div class="print-label__company">
+              <p class="print-label__sender-title">FROM – SENDER DETAILS</p>
+              <h1>AROORA BIOTECH PVT LTD</h1>
+              <p>No 61/2A, Attur Main Road, Rasipuram,</p>
+              <p>Namakkal - 637406, Tamil Nadu, India.</p>
+              <p>Phone no: {{ parcel.senderMobileNumber }}.</p>
+            </div>
+          </header>
+        </section>
+      }
+    </main>
+  </div>
+</div>

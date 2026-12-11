@@ -1,0 +1,312 @@
+<div class="dashboard">
+  <header class="topbar">
+    <button
+      class="topbar__menu"
+      type="button"
+      aria-label="Toggle sidebar"
+      aria-controls="profile-sidebar"
+      [attr.aria-expanded]="sidebarOpen"
+      (click)="toggleSidebar()"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+    <img class="topbar__logo" src="/aroora-logo.webp" alt="Aroora" />
+    <span class="topbar__divider" aria-hidden="true"></span>
+    <span class="topbar__product">Parcel Management</span>
+    <app-profile-menu></app-profile-menu>
+  </header>
+
+  <div class="dashboard-layout">
+    <aside
+      id="profile-sidebar"
+      class="sidebar"
+      [class.sidebar--collapsed]="!sidebarOpen"
+      [attr.aria-hidden]="!sidebarOpen"
+      aria-label="Sidebar"
+    >
+      <nav class="sidebar__navigation" aria-label="Main navigation">
+        <a
+          class="sidebar__item"
+          routerLink="/create-parcel"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v18M3 12h18" />
+          </svg>
+          <span>Create Parcel</span>
+        </a>
+        <a
+          class="sidebar__item"
+          routerLink="/parcel-history"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 5h16v15H4zM8 9h8M8 13h8M8 17h5" />
+          </svg>
+          <span>Parcel History</span>
+        </a>
+        @if (auth.isAdmin()) {
+          <a
+            class="sidebar__item"
+            routerLink="/parcel-reports"
+            [attr.tabindex]="sidebarOpen ? 0 : -1"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-6" />
+            </svg>
+            <span>Parcel Reports</span>
+          </a>
+        }
+        <a
+          class="sidebar__item"
+          routerLink="/profile"
+          aria-current="page"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+          </svg>
+          <span>Profile</span>
+        </a>
+        @if (auth.isAdmin()) {
+          <a
+            class="sidebar__item"
+            routerLink="/user-management"
+            [attr.tabindex]="sidebarOpen ? 0 : -1"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6" />
+            </svg>
+            <span>User Management</span>
+          </a>
+        }
+      </nav>
+    </aside>
+
+    <main class="dashboard-main">
+      <section class="parcel-workspace profile-workspace">
+        <div class="profile-page-heading">
+          <div>
+            <p class="profile-eyebrow">ACCOUNT</p>
+            <h1>My Profile</h1>
+            <p class="profile-page-heading__description">
+              View and manage your account information.
+            </p>
+          </div>
+          <span class="profile-label">ACCOUNT PROFILE</span>
+        </div>
+
+        @if (statusMessage()) {
+          <p class="profile-status-message" role="status" aria-live="polite">
+            {{ statusMessage() }}
+          </p>
+        }
+
+        @if (loading()) {
+          <p class="profile-status-message" role="status" aria-live="polite">
+            <span class="profile-loading-indicator" aria-hidden="true"></span>
+            Loading profile…
+          </p>
+        } @else if (loadError()) {
+          <p class="profile-status-message profile-status-message--error" role="alert">
+            {{ loadError() }}
+            <button type="button" class="profile-button profile-button--secondary" (click)="retryLoad()">
+              Retry
+            </button>
+          </p>
+        } @else if (profile(); as profile) {
+          <form
+            class="profile-card"
+            [formGroup]="profileForm"
+            (ngSubmit)="saveChanges()"
+            novalidate
+          >
+            <div class="profile-card__identity">
+              <div class="profile-photo">
+                <span class="profile-photo__initials" aria-hidden="true">
+                  {{ initials }}
+                </span>
+              </div>
+              <div class="profile-card__identity-copy">
+                @if (isEditing) {
+                  <label class="profile-field profile-field--name">
+                    <span>Full Name</span>
+                    <input type="text" formControlName="name" autocomplete="name" />
+                    @if (profileForm.controls.name.touched && profileForm.controls.name.hasError('required')) {
+                      <small class="profile-field__error">Enter your name.</small>
+                    }
+                  </label>
+                } @else {
+                  <h2>{{ profile.name }}</h2>
+                }
+                <p>{{ displayRole(profile.role) }}</p>
+                <span
+                  class="profile-account-status"
+                  [class.profile-account-status--inactive]="!profile.active"
+                >
+                  <span aria-hidden="true"></span>
+                  {{ profile.active ? 'Active' : 'Inactive' }}
+                </span>
+              </div>
+              <button
+                class="profile-photo__button"
+                type="button"
+                disabled
+                title="Profile photo upload is not available."
+              >
+                Update Profile Photo
+              </button>
+            </div>
+
+            <div class="profile-information">
+              @if (isEditing) {
+                <label class="profile-field">
+                  <span>Username</span>
+                  <input type="text" formControlName="username" autocomplete="username" />
+                  @if (profileForm.controls.username.touched && profileForm.controls.username.hasError('required')) {
+                    <small class="profile-field__error">Enter a username.</small>
+                  } @else if (profileForm.controls.username.touched && profileForm.controls.username.hasError('pattern')) {
+                    <small class="profile-field__error">Use letters, numbers, dots, underscores or hyphens.</small>
+                  }
+                </label>
+                <label class="profile-field">
+                  <span>Email Address</span>
+                  <input type="email" formControlName="email" autocomplete="email" />
+                  @if (profileForm.controls.email.touched && profileForm.controls.email.hasError('required')) {
+                    <small class="profile-field__error">Enter your email.</small>
+                  } @else if (profileForm.controls.email.touched && profileForm.controls.email.hasError('email')) {
+                    <small class="profile-field__error">Enter a valid email address.</small>
+                  }
+                </label>
+                <label class="profile-field">
+                  <span>Mobile Number</span>
+                  <input type="tel" formControlName="mobileNumber" autocomplete="tel" />
+                  @if (profileForm.controls.mobileNumber.touched && profileForm.controls.mobileNumber.hasError('required')) {
+                    <small class="profile-field__error">Enter your mobile number.</small>
+                  } @else if (profileForm.controls.mobileNumber.touched && profileForm.controls.mobileNumber.hasError('pattern')) {
+                    <small class="profile-field__error">Enter a valid 10-digit mobile number.</small>
+                  }
+                </label>
+              } @else {
+                <div class="profile-information__item">
+                  <span>Username</span>
+                  <strong>{{ profile.username }}</strong>
+                </div>
+                <div class="profile-information__item">
+                  <span>Email Address</span>
+                  <strong>{{ profile.email }}</strong>
+                </div>
+                <div class="profile-information__item">
+                  <span>Mobile Number</span>
+                  <strong>{{ profile.mobileNumber }}</strong>
+                </div>
+              }
+              <div class="profile-information__item profile-information__item--wide">
+                <span>Company Name</span>
+                <strong>{{ profile.companyName || '—' }}</strong>
+              </div>
+              <div class="profile-information__item">
+                <span>Role</span>
+                <strong>{{ displayRole(profile.role) }}</strong>
+              </div>
+              <div class="profile-information__item">
+                <span>Account Status</span>
+                <strong>{{ profile.active ? 'Active' : 'Inactive' }}</strong>
+              </div>
+              <div class="profile-information__item">
+                <span>Account Created</span>
+                <strong>{{ profile.createdAt ? (profile.createdAt | date:'mediumDate') : '—' }}</strong>
+              </div>
+            </div>
+
+            <div class="profile-card__actions">
+              @if (isEditing) {
+                <button class="profile-button profile-button--primary" type="submit" [disabled]="saving()">
+                  {{ saving() ? 'Saving…' : 'Save Changes' }}
+                </button>
+                <button
+                  class="profile-button profile-button--secondary"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="cancelEditing()"
+                >
+                  Cancel
+                </button>
+              } @else {
+                <button
+                  class="profile-button profile-button--primary"
+                  type="button"
+                  (click)="beginEditing()"
+                >
+                  Edit Profile
+                </button>
+              }
+            </div>
+            <p class="profile-card__note">
+              Role and account status are managed by an administrator.
+            </p>
+          </form>
+
+          <form
+            class="profile-card profile-password-card"
+            [formGroup]="passwordForm"
+            (ngSubmit)="changePassword()"
+            novalidate
+          >
+            <div class="profile-page-heading profile-password-heading">
+              <div>
+                <p class="profile-eyebrow">SECURITY</p>
+                <h2>Change Password</h2>
+                <p class="profile-page-heading__description">
+                  Choose a new password with at least 8 characters.
+                </p>
+              </div>
+              <button
+                class="profile-password-toggle"
+                type="button"
+                [attr.aria-pressed]="showPasswords()"
+                (click)="togglePasswordVisibility()"
+              >
+                {{ showPasswords() ? 'Hide passwords' : 'Show passwords' }}
+              </button>
+            </div>
+            <div class="profile-information">
+              <label class="profile-field">
+                <span>Current Password</span>
+                <input [type]="showPasswords() ? 'text' : 'password'" formControlName="currentPassword" autocomplete="current-password" />
+                @if (passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.hasError('required')) {
+                  <small class="profile-field__error">Enter your current password.</small>
+                }
+              </label>
+              <label class="profile-field">
+                <span>New Password</span>
+                <input [type]="showPasswords() ? 'text' : 'password'" formControlName="newPassword" autocomplete="new-password" />
+                @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.hasError('required')) {
+                  <small class="profile-field__error">Enter a new password.</small>
+                } @else if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.hasError('minlength')) {
+                  <small class="profile-field__error">Use at least 8 characters.</small>
+                }
+              </label>
+              <label class="profile-field">
+                <span>Confirm New Password</span>
+                <input [type]="showPasswords() ? 'text' : 'password'" formControlName="confirmPassword" autocomplete="new-password" />
+                @if (passwordForm.controls.confirmPassword.touched && passwordForm.controls.confirmPassword.hasError('required')) {
+                  <small class="profile-field__error">Confirm your new password.</small>
+                } @else if (passwordForm.controls.confirmPassword.touched && passwordForm.hasError('passwordMismatch')) {
+                  <small class="profile-field__error">New passwords do not match.</small>
+                }
+              </label>
+            </div>
+            <div class="profile-card__actions">
+              <button class="profile-button profile-button--primary" type="submit" [disabled]="changingPassword()">
+                {{ changingPassword() ? 'Changing…' : 'Change Password' }}
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+    </main>
+  </div>
+</div>

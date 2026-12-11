@@ -1,0 +1,387 @@
+<div class="dashboard">
+  <header class="topbar">
+    <button
+      class="topbar__menu"
+      type="button"
+      aria-label="Toggle sidebar"
+      aria-controls="user-management-sidebar"
+      [attr.aria-expanded]="sidebarOpen"
+      (click)="toggleSidebar()"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+    <img class="topbar__logo" src="/aroora-logo.webp" alt="Aroora" />
+    <span class="topbar__divider" aria-hidden="true"></span>
+    <span class="topbar__product">Parcel Management</span>
+    <app-profile-menu></app-profile-menu>
+  </header>
+
+  <div class="dashboard-layout">
+    <aside
+      id="user-management-sidebar"
+      class="sidebar"
+      [class.sidebar--collapsed]="!sidebarOpen"
+      [attr.aria-hidden]="!sidebarOpen"
+      aria-label="Sidebar"
+    >
+      <nav class="sidebar__navigation" aria-label="Main navigation">
+        <a
+          class="sidebar__item"
+          routerLink="/create-parcel"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v18M3 12h18" />
+          </svg>
+          <span>Create Parcel</span>
+        </a>
+        <a
+          class="sidebar__item"
+          routerLink="/parcel-history"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 5h16v15H4zM8 9h8M8 13h8M8 17h5" />
+          </svg>
+          <span>Parcel History</span>
+        </a>
+        @if (auth.isAdmin()) {
+          <a
+            class="sidebar__item"
+            routerLink="/parcel-reports"
+            [attr.tabindex]="sidebarOpen ? 0 : -1"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-6" />
+            </svg>
+            <span>Parcel Reports</span>
+          </a>
+        }
+        <a
+          class="sidebar__item"
+          routerLink="/profile"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+          </svg>
+          <span>Profile</span>
+        </a>
+        <a
+          class="sidebar__item"
+          routerLink="/user-management"
+          aria-current="page"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6" />
+          </svg>
+          <span>User Management</span>
+        </a>
+      </nav>
+    </aside>
+
+    <main class="dashboard-main">
+      <section class="parcel-workspace user-management-workspace">
+        <div class="user-management-heading">
+          <div>
+            <p class="user-management-eyebrow">ADMINISTRATION</p>
+            <h1>User Management</h1>
+            <p class="user-management-heading__description">
+              Create and manage employee accounts for the portal.
+            </p>
+          </div>
+          <button
+            class="user-management-create"
+            type="button"
+            (click)="startCreateEmployee()"
+          >
+            <span aria-hidden="true">+</span>
+            Create Employee
+          </button>
+        </div>
+
+        <div class="user-management-context">
+          <div>
+            <span class="user-management-context__avatar" aria-hidden="true">
+              {{ (auth.currentUser()?.name ?? 'A').slice(0, 1).toUpperCase() }}
+            </span>
+            <p>
+              <strong>{{ auth.currentUser()?.name }}</strong>
+              <span>{{ auth.currentUser()?.email }} · {{ auth.currentUser()?.role }}</span>
+            </p>
+          </div>
+          <p>
+            Employee access:
+            <strong>Create Parcel, Parcel History, Profile</strong>
+          </p>
+        </div>
+
+        @if (statusMessage) {
+          <p class="user-management-status" role="status" aria-live="polite">
+            {{ statusMessage }}
+          </p>
+        }
+
+        @if (formOpen) {
+          <section class="user-editor" aria-labelledby="user-editor-heading">
+            <div class="user-editor__heading">
+              <div>
+                <p class="user-management-eyebrow">
+                  {{ editingUserId ? 'EMPLOYEE DETAILS' : 'NEW EMPLOYEE' }}
+                </p>
+                <h2 id="user-editor-heading">
+                  {{ editingUserId ? 'Edit Employee' : 'Create Employee' }}
+                </h2>
+              </div>
+              <span class="user-role-chip">Employee</span>
+            </div>
+
+            <form [formGroup]="userForm" (ngSubmit)="saveUser()" novalidate>
+              <div class="user-form-grid">
+                <label class="user-field">
+                  <span>Full Name</span>
+                  <input type="text" formControlName="fullName" autocomplete="name" />
+                  @if (userForm.controls.fullName.touched && userForm.controls.fullName.hasError('required')) {
+                    <small>Enter the employee's full name.</small>
+                  }
+                </label>
+                <label class="user-field">
+                  <span>Email Address</span>
+                  <input type="email" formControlName="email" autocomplete="email" />
+                  @if (userForm.controls.email.touched && userForm.controls.email.hasError('required')) {
+                    <small>Enter an email address.</small>
+                  } @else if (userForm.controls.email.touched && userForm.controls.email.hasError('email')) {
+                    <small>Enter a valid email address.</small>
+                  }
+                </label>
+                <label class="user-field">
+                  <span>Mobile Number</span>
+                  <input
+                    type="tel"
+                    formControlName="mobileNumber"
+                    autocomplete="tel"
+                    inputmode="numeric"
+                    placeholder="10-digit mobile number"
+                  />
+                  @if (userForm.controls.mobileNumber.touched && userForm.controls.mobileNumber.hasError('required')) {
+                    <small>Enter a mobile number.</small>
+                  } @else if (userForm.controls.mobileNumber.touched && userForm.controls.mobileNumber.hasError('pattern')) {
+                    <small>Enter a valid 10-digit mobile number.</small>
+                  }
+                </label>
+                <label class="user-field">
+                  <span>Username</span>
+                  <input type="text" formControlName="username" autocomplete="username" />
+                  @if (userForm.controls.username.touched && userForm.controls.username.hasError('required')) {
+                    <small>Enter a username.</small>
+                  } @else if (userForm.controls.username.touched && userForm.controls.username.hasError('pattern')) {
+                    <small>Use letters, numbers, dots, underscores or hyphens.</small>
+                  }
+                </label>
+                @if (!editingUserId) {
+                  <label class="user-field">
+                    <span>Password</span>
+                    <input
+                      type="password"
+                      formControlName="password"
+                      autocomplete="new-password"
+                      (input)="passwordMismatch = false"
+                    />
+                    @if (userForm.controls.password.touched && userForm.controls.password.hasError('required')) {
+                      <small>Enter a password.</small>
+                    } @else if (userForm.controls.password.touched && userForm.controls.password.hasError('minlength')) {
+                      <small>Password must be at least 8 characters.</small>
+                    }
+                  </label>
+                  <label class="user-field">
+                    <span>Confirm Password</span>
+                    <input
+                      type="password"
+                      formControlName="confirmPassword"
+                      autocomplete="new-password"
+                      (input)="passwordMismatch = false"
+                    />
+                    @if (userForm.controls.confirmPassword.touched && userForm.controls.confirmPassword.hasError('required')) {
+                      <small>Confirm the password.</small>
+                    } @else if (passwordMismatch) {
+                      <small>Passwords do not match.</small>
+                    }
+                  </label>
+                  <label class="user-field">
+                    <span>Account Status</span>
+                    <select formControlName="active">
+                      <option [ngValue]="true">Active</option>
+                      <option [ngValue]="false">Inactive</option>
+                    </select>
+                  </label>
+                }
+              </div>
+
+              @if (formError) {
+                <p class="user-editor__error" role="alert">{{ formError }}</p>
+              }
+
+              <div class="user-editor__actions">
+                <button
+                  class="user-button user-button--primary"
+                  type="submit"
+                  [disabled]="saving()"
+                >
+                  @if (saving()) {
+                    Saving…
+                  } @else {
+                    {{ editingUserId ? 'Save Changes' : 'Save Employee' }}
+                  }
+                </button>
+                <button
+                  class="user-button user-button--secondary"
+                  type="button"
+                  (click)="cancelForm()"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </section>
+        }
+
+        @if (selectedUser(); as user) {
+          <section class="user-detail" aria-labelledby="user-detail-heading">
+            <div class="user-detail__heading">
+              <div>
+                <p class="user-management-eyebrow">ACCOUNT DETAILS</p>
+                <h2 id="user-detail-heading">{{ user.name }}</h2>
+              </div>
+              <button
+                class="user-action user-action--quiet"
+                type="button"
+                (click)="closeDetails()"
+              >
+                Close
+              </button>
+            </div>
+            <dl class="user-detail__grid">
+              <div><dt>Employee ID</dt><dd>{{ user.id }}</dd></div>
+              <div><dt>Role</dt><dd>{{ user.role }}</dd></div>
+              <div><dt>Username</dt><dd>{{ user.username }}</dd></div>
+              <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+              <div><dt>Mobile Number</dt><dd>{{ user.mobileNumber }}</dd></div>
+              <div><dt>Account Status</dt><dd>{{ user.active ? 'Active' : 'Inactive' }}</dd></div>
+              <div><dt>Created Date</dt><dd>{{ user.createdAt ? (user.createdAt | date:'mediumDate') : '—' }}</dd></div>
+            </dl>
+          </section>
+        }
+
+        <section class="user-table-card" aria-labelledby="user-list-heading">
+          <div class="user-table-card__heading">
+            <div>
+              <h2 id="user-list-heading">Employee List</h2>
+              <p>{{ users().length }} employee{{ users().length === 1 ? '' : 's' }}</p>
+            </div>
+            <span class="user-table-card__admin-count">Admin access required</span>
+          </div>
+
+          <div class="user-table-scroll">
+            <table class="user-table">
+              <thead>
+                <tr>
+                  <th scope="col">User ID</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Username</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Mobile Number</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Created Date</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (listLoading()) {
+                  <tr><td class="user-table__empty" colspan="9">Loading employees…</td></tr>
+                } @else if (listError() && users().length === 0) {
+                  <tr><td class="user-table__empty user-table__empty--error" colspan="9">{{ listError() }}</td></tr>
+                } @else if (users().length === 0) {
+                  <tr><td class="user-table__empty" colspan="9">No employees found.</td></tr>
+                } @else {
+                  @for (user of users(); track user.id) {
+                    <tr>
+                    <td class="user-table__id">{{ user.id }}</td>
+                    <td>
+                      <div class="user-table__person">
+                        <span class="user-table__avatar" aria-hidden="true">
+                          {{ user.name.slice(0, 1).toUpperCase() }}
+                        </span>
+                        <span>
+                          <strong>{{ user.name }}</strong>
+                          <small>{{ user.role }}</small>
+                        </span>
+                      </div>
+                    </td>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.mobileNumber }}</td>
+                    <td>{{ user.role }}</td>
+                    <td>
+                      <span
+                        class="user-status"
+                        [class.user-status--inactive]="!user.active"
+                      >
+                        {{ user.active ? 'Active' : 'Inactive' }}
+                      </span>
+                    </td>
+                    <td>{{ user.createdAt ? (user.createdAt | date:'mediumDate') : '—' }}</td>
+                    <td>
+                      <div class="user-table__actions">
+                        <button
+                          class="user-action user-action--view"
+                          type="button"
+                          (click)="viewUser(user)"
+                          [disabled]="viewLoadingId() === user.id"
+                        >
+                          {{ viewLoadingId() === user.id ? 'Loading…' : 'View' }}
+                        </button>
+                        <button
+                          class="user-action"
+                          type="button"
+                          (click)="editUser(user)"
+                          [disabled]="saving() || isEmployeeUpdating(user)"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          class="user-action"
+                          type="button"
+                          (click)="toggleStatus(user)"
+                          [disabled]="isEmployeeUpdating(user)"
+                        >
+                          @if (isEmployeeUpdating(user)) {
+                            Updating…
+                          } @else {
+                            {{ user.active ? 'Deactivate' : 'Activate' }}
+                          }
+                        </button>
+                        <button
+                          class="user-action user-action--delete"
+                          type="button"
+                          disabled
+                          title="Employee deletion is not available in the supplied API."
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,50 @@
+<div class="profile-menu">
+  <button
+    #trigger
+    class="profile-trigger"
+    type="button"
+    aria-haspopup="dialog"
+    aria-controls="profile-details"
+    [attr.aria-expanded]="isOpen"
+    (click)="toggleMenu()"
+  >
+    <span class="profile-trigger__avatar" aria-hidden="true">{{ initials }}</span>
+    <span class="profile-trigger__name">{{ displayName }}</span>
+    <svg class="profile-trigger__chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="m5 7.5 5 5 5-5" />
+    </svg>
+  </button>
+
+  @if (isOpen) {
+    <section
+      id="profile-details"
+      class="profile-dropdown"
+      role="dialog"
+      aria-label="Signed-in profile details"
+    >
+      <div class="profile-dropdown__identity">
+        <span class="profile-dropdown__avatar" aria-hidden="true">{{ initials }}</span>
+        <div>
+          <h2>{{ displayName }}</h2>
+          <p>{{ user?.role ?? '' }}</p>
+        </div>
+      </div>
+
+      <dl class="profile-dropdown__details">
+        <div>
+          <dt>Email</dt>
+          <dd>{{ user?.email ?? '' }}</dd>
+        </div>
+      </dl>
+
+      <div class="profile-dropdown__actions" aria-label="Profile actions">
+        <button type="button" disabled title="Profile editing is not connected">
+          Edit Profile
+        </button>
+        <button type="button" (click)="logout()">
+          Logout
+        </button>
+      </div>
+    </section>
+  }
+</div>

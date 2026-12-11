@@ -1,0 +1,551 @@
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
+import { DatePipe } from '@angular/common';
+import {
+  FormArray,
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { ProfileMenuComponent } from '../profile-menu/profile-menu.component';
+import { AuthService } from '../auth/auth.service';
+import { NotificationService } from '../notifications/notification.service';
+import {
+  ParcelProduct,
+  ParcelRecord,
+  ParcelService,
+  SampleInvoice,
+  UpdateParcelRequest,
+} from '../services/parcel.service';
+import { handleParcelApiError } from '../services/parcel-api-error';
+import {
+  formatReceiverAddress,
+  ReceiverAddress,
+} from '../create-parcel/parcel-storage.service';
+
+interface HistoryParcel extends ParcelRecord {
+  senderAddress: string;
+  senderMobileNumber: string;
+  receiverAddress: ReceiverAddress;
+  clientAddress: string;
+}
+
+type ProductForm = FormGroup<{
+  productName: FormControl<string>;
+  quality: FormControl<string>;
+  sampleInvoice: FormControl<SampleInvoice>;
+}>;
+
+@Component({
+  selector: 'app-parcel-history',
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, ProfileMenuComponent],
+  templateUrl: './parcel-history.component.html',
+  styleUrls: [
+    '../dashboard/dashboard.component.scss',
+    './parcel-history.component.scss',
+  ],
+})
+export class ParcelHistoryComponent implements OnInit {
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
+  private readonly parcelService = inject(ParcelService);
+  private readonly notifications = inject(NotificationService);
+  private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
+
+  @ViewChild('printLabel') private printLabel?: ElementRef<HTMLElement>;
+
+  protected sidebarOpen = true;
+  protected isPreparingPrint = false;
+  protected readonly parcels = signal<HistoryParcel[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly loadingParcelId = signal<string | null>(null);
+  protected readonly deletingParcelId = signal<string | null>(null);
+  protected readonly savingChanges = signal(false);
+  protected readonly editingParcel = signal<HistoryParcel | null>(null);
+  protected readonly selectedParcel = signal<HistoryParcel | null>(null);
+  protected printingParcel: HistoryParcel | null = null;
+  protected readonly statusMessage = signal('');
+  protected readonly statusType = signal<'success' | 'error' | null>(null);
+  protected filterError = '';
+  private appliedStartDate = '';
+  private appliedEndDate = '';
+  private appliedSearch = '';
+  private appliedCourier = '';
+  private requestVersion = 0;
+
+  protected readonly filterForm = this.formBuilder.nonNullable.group({
+    search: '',
+    courier: '',
+    startDate: '',
+    endDate: '',
+  });
+
+  protected readonly editForm = this.formBuilder.nonNullable.group({
+    companyAddress: ['', Validators.required],
+    companyMobileNumber: [
+      '',
+      [Validators.required, Validators.pattern(/^[6-9]\d{9}$/)],
+    ],
+    parcelDate: ['', Validators.required],
+    clientName: ['', Validators.required],
+    mobileNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
+    receiverAddress: this.formBuilder.nonNullable.group({
+      flatNoDoorNo: ['', Validators.required],
+      addressLine1: ['', Validators.required],
+      addressLine2: '',
+      city: ['', Validators.required],
+      district: ['', Validators.required],
+      state: ['', Validators.required],
+      pinCode: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+    }),
+    products: this.formBuilder.array<ProductForm>([], Validators.required),
+    parcelCompanyName: ['', Validators.required],
+  });
+
+  ngOnInit(): void {
+    this.queryParcels();
+  }
+
+  protected get products(): FormArray<ProductForm> {
+    return this.editForm.controls.products;
+  }
+
+  protected get courierOptions(): string[] {
+    return [
+      ...new Set(
+        this.parcels()
+          .map((parcel) => parcel.parcelCompanyName.trim())
+          .filter((name) => name.length > 0),
+      ),
+    ].sort((first, second) => first.localeCompare(second));
+  }
+
+  protected get filteredParcels(): HistoryParcel[] {
+    return this.parcels().filter((parcel) => {
+      const matchesSearch =
+        this.appliedSearch.length === 0 ||
+        [
+          parcel.parcelNumber,
+          parcel.clientName,
+          parcel.mobileNumber,
+          parcel.clientAddress,
+          parcel.companyAddress,
+          parcel.parcelCompanyName,
+          ...parcel.products.flatMap((product) => [
+            product.productName,
+            product.quality,
+          ]),
+        ].some((value) =>
+          value.toLowerCase().includes(this.appliedSearch.toLowerCase()),
+        );
+      const matchesCourier =
+        this.appliedCourier.length === 0 ||
+        parcel.parcelCompanyName === this.appliedCourier;
+      const matchesStartDate =
+        this.appliedStartDate.length === 0 ||
+        parcel.parcelDate >= this.appliedStartDate;
+      const matchesEndDate =
+        this.appliedEndDate.length === 0 ||
+        parcel.parcelDate <= this.appliedEndDate;
+
+      return (
+        matchesSearch &&
+        matchesCourier &&
+        matchesStartDate &&
+        matchesEndDate
+      );
+    });
+  }
+
+  protected get filtersActive(): boolean {
+    const { search, courier, startDate, endDate } = this.filterForm.getRawValue();
+    return (
+      search.length > 0 ||
+      courier.length > 0 ||
+      startDate.length > 0 ||
+      endDate.length > 0
+    );
+  }
+
+  protected toggleSidebar(): void {
+    this.sidebarOpen = !this.sidebarOpen;
+  }
+
+  protected clearFilters(): void {
+    this.filterForm.reset({
+      search: '',
+      courier: '',
+      startDate: '',
+      endDate: '',
+    });
+    this.appliedSearch = '';
+    this.appliedCourier = '';
+    this.appliedStartDate = '';
+    this.appliedEndDate = '';
+    this.filterError = '';
+    this.queryParcels();
+  }
+
+  protected applyFilters(): void {
+    const { search, courier, startDate, endDate } =
+      this.filterForm.getRawValue();
+    if ((startDate && !endDate) || (!startDate && endDate)) {
+      this.filterError = 'Select both a start date and an end date.';
+      return;
+    }
+    if (startDate && endDate && startDate > endDate) {
+      this.filterError = 'Start date must be on or before the end date.';
+      return;
+    }
+
+    this.appliedSearch = search.trim();
+    this.appliedCourier = courier;
+    this.appliedStartDate = startDate;
+    this.appliedEndDate = endDate;
+    this.filterError = '';
+    this.queryParcels();
+  }
+
+  protected viewParcel(parcel: HistoryParcel): void {
+    if (this.loadingParcelId()) {
+      return;
+    }
+    this.loadingParcelId.set(parcel.id);
+    this.parcelService.getParcelById(parcel.id).subscribe({
+      next: (record) => {
+        const detail = toHistoryParcel(record);
+        this.loadingParcelId.set(null);
+        this.selectedParcel.set(detail);
+        this.changeDetectorRef.detectChanges();
+      },
+      error: (error: unknown) => {
+        this.loadingParcelId.set(null);
+        this.handleApiError(error, 'Failed to load parcel details.');
+      },
+    });
+  }
+
+  protected closeDetails(): void {
+    this.selectedParcel.set(null);
+  }
+
+  protected addEditProduct(): void {
+    this.products.push(this.createProductForm());
+  }
+
+  protected removeEditProduct(index: number): void {
+    if (this.products.length <= 1) {
+      this.notifications.error(
+        'Product Required',
+        'At least one product is required.',
+      );
+      return;
+    }
+    this.products.removeAt(index);
+  }
+
+  protected editParcel(parcel: HistoryParcel): void {
+    if (this.loadingParcelId()) {
+      return;
+    }
+    this.loadingParcelId.set(parcel.id);
+    this.parcelService.getParcelById(parcel.id).subscribe({
+      next: (record) => {
+        const detail = toHistoryParcel(record);
+        this.loadingParcelId.set(null);
+        this.editingParcel.set(detail);
+        this.selectedParcel.set(null);
+        this.statusMessage.set('');
+        this.statusType.set(null);
+        this.editForm.reset({
+          companyAddress: detail.companyAddress,
+          companyMobileNumber: detail.companyMobileNumber,
+          parcelDate: detail.parcelDate,
+          clientName: detail.clientName,
+          mobileNumber: detail.mobileNumber,
+          receiverAddress: detail.receiverAddress,
+          products: [],
+          parcelCompanyName: detail.parcelCompanyName,
+        });
+        this.products.clear();
+        for (const product of detail.products) {
+          this.products.push(this.createProductForm(product));
+        }
+        this.editForm.markAsPristine();
+        this.editForm.markAsUntouched();
+        this.changeDetectorRef.detectChanges();
+      },
+      error: (error: unknown) => {
+        this.loadingParcelId.set(null);
+        this.handleApiError(error, 'Failed to load parcel details.');
+      },
+    });
+  }
+
+  protected cancelEdit(): void {
+    this.editingParcel.set(null);
+    this.editForm.reset();
+  }
+
+  protected saveChanges(): void {
+    const parcelBeingEdited = this.editingParcel();
+    if (!parcelBeingEdited || this.savingChanges()) {
+      return;
+    }
+
+    this.editForm.markAllAsTouched();
+    if (this.editForm.invalid) {
+      this.notifications.error(
+        'Invalid Parcel Details',
+        'Invalid parcel details.',
+      );
+      return;
+    }
+
+    const formValue = this.editForm.getRawValue();
+    const receiverAddress = formValue.receiverAddress;
+    const request: UpdateParcelRequest = {
+      companyAddress: formValue.companyAddress.trim(),
+      companyMobileNumber: formValue.companyMobileNumber.trim(),
+      clientName: formValue.clientName.trim(),
+      mobileNumber: formValue.mobileNumber.trim(),
+      flatNoDoorNo: receiverAddress.flatNoDoorNo.trim(),
+      pinCode: receiverAddress.pinCode.trim(),
+      addressLine1: receiverAddress.addressLine1.trim(),
+      addressLine2: receiverAddress.addressLine2.trim(),
+      city: receiverAddress.city.trim(),
+      district: receiverAddress.district.trim(),
+      state: receiverAddress.state.trim(),
+      parcelCompanyName: formValue.parcelCompanyName.trim(),
+      parcelDate: formValue.parcelDate,
+      products: formValue.products.map((product) => ({
+        productName: product.productName.trim(),
+        quality: product.quality.trim(),
+        sampleInvoice: product.sampleInvoice,
+      })),
+    };
+
+    this.savingChanges.set(true);
+    this.parcelService
+      .updateParcel(parcelBeingEdited.id, request)
+      .subscribe({
+        next: () => {
+          this.savingChanges.set(false);
+          this.editingParcel.set(null);
+          this.statusMessage.set(
+            `Parcel ${parcelBeingEdited.parcelNumber} updated successfully.`,
+          );
+          this.statusType.set('success');
+          this.notifications.success(
+            'Parcel Updated',
+            'Parcel updated successfully.',
+          );
+          this.queryParcels();
+        },
+        error: (error: unknown) => {
+          this.savingChanges.set(false);
+          this.handleApiError(error, 'Failed to update parcel.');
+        },
+      });
+  }
+
+  protected async deleteParcel(parcel: HistoryParcel): Promise<void> {
+    if (!this.auth.isAdmin()) {
+      this.notifications.error('Access Denied', 'Access denied.');
+      return;
+    }
+    if (this.deletingParcelId()) {
+      return;
+    }
+
+    const confirmed = await this.notifications.confirm(
+      'Delete Parcel',
+      `Are you sure you want to delete parcel ${parcel.parcelNumber}?`,
+      'Delete',
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    this.deletingParcelId.set(parcel.id);
+    this.parcelService.deleteParcel(parcel.id).subscribe({
+      next: () => {
+        this.deletingParcelId.set(null);
+        if (this.selectedParcel()?.id === parcel.id) {
+          this.selectedParcel.set(null);
+        }
+        this.notifications.success(
+          'Parcel Deleted',
+          'Parcel deleted successfully.',
+        );
+        this.queryParcels();
+      },
+      error: (error: unknown) => {
+        this.deletingParcelId.set(null);
+        this.handleApiError(error, 'Failed to delete parcel.');
+      },
+    });
+  }
+
+  protected printAddress(parcel: HistoryParcel): void {
+    if (this.isPreparingPrint) {
+      return;
+    }
+
+    this.printingParcel = parcel;
+    this.isPreparingPrint = true;
+    this.statusMessage.set('');
+    this.statusType.set(null);
+    this.changeDetectorRef.detectChanges();
+    void this.printWhenReady();
+  }
+
+  private queryParcels(): void {
+    let request = this.parcelService.getAllParcels();
+    if (this.appliedStartDate && this.appliedEndDate) {
+      request = this.parcelService.getParcelsByDateRange(
+        this.appliedStartDate,
+        this.appliedEndDate,
+      );
+    } else if (this.appliedSearch) {
+      request = this.parcelService.searchParcels(this.appliedSearch);
+    }
+
+    const version = ++this.requestVersion;
+    this.loading.set(true);
+    this.statusMessage.set('');
+    this.statusType.set(null);
+    request.subscribe({
+      next: (records) => {
+        if (version !== this.requestVersion) {
+          return;
+        }
+        this.parcels.set(records.map(toHistoryParcel));
+        this.loading.set(false);
+        this.changeDetectorRef.detectChanges();
+      },
+      error: (error: unknown) => {
+        if (version !== this.requestVersion) {
+          return;
+        }
+        this.loading.set(false);
+        this.statusMessage.set('Failed to load parcel records.');
+        this.statusType.set('error');
+        this.handleApiError(error, 'Failed to load parcel records.');
+        this.changeDetectorRef.detectChanges();
+      },
+    });
+  }
+
+  private async printWhenReady(): Promise<void> {
+    try {
+      const label = this.printLabel?.nativeElement;
+      if (!label) {
+        throw new Error('The address label was not rendered.');
+      }
+
+      const images = Array.from(label.querySelectorAll('img'));
+      await Promise.all(images.map((image) => this.waitForImage(image)));
+      this.changeDetectorRef.detectChanges();
+      window.print();
+    } catch (error) {
+      this.statusMessage.set(
+        error instanceof Error
+          ? `Unable to prepare the address label for printing: ${error.message}`
+          : 'Unable to prepare the address label for printing.',
+      );
+      this.statusType.set('error');
+      this.notifications.error(
+        'Print Failed',
+        'Unable to prepare the address label for printing.',
+      );
+    } finally {
+      this.isPreparingPrint = false;
+      this.changeDetectorRef.detectChanges();
+    }
+  }
+
+  private waitForImage(image: HTMLImageElement): Promise<void> {
+    if (image.complete && image.naturalWidth > 0) {
+      return Promise.resolve();
+    }
+
+    if (typeof image.decode === 'function') {
+      return image.decode();
+    }
+
+    if (image.complete) {
+      return Promise.reject(new Error('The company logo could not be loaded.'));
+    }
+
+    return new Promise((resolve, reject) => {
+      image.addEventListener(
+        'load',
+        () => {
+          if (image.naturalWidth > 0) {
+            resolve();
+          } else {
+            reject(new Error('The company logo could not be loaded.'));
+          }
+        },
+        { once: true },
+      );
+      image.addEventListener(
+        'error',
+        () => reject(new Error('The company logo could not be loaded.')),
+        { once: true },
+      );
+    });
+  }
+
+  private handleApiError(error: unknown, fallback: string): void {
+    handleParcelApiError(
+      error,
+      fallback,
+      this.auth,
+      this.router,
+      this.notifications,
+    );
+  }
+
+  private createProductForm(product?: ParcelProduct): ProductForm {
+    return this.formBuilder.nonNullable.group({
+      productName: [product?.productName ?? '', Validators.required],
+      quality: [product?.quality ?? '', Validators.required],
+      sampleInvoice: this.formBuilder.nonNullable.control<SampleInvoice>(
+        product?.sampleInvoice ?? 'No',
+        Validators.required,
+      ),
+    });
+  }
+}
+
+function toHistoryParcel(parcel: ParcelRecord): HistoryParcel {
+  const receiverAddress: ReceiverAddress = {
+    flatNoDoorNo: parcel.flatNoDoorNo,
+    addressLine1: parcel.addressLine1,
+    addressLine2: parcel.addressLine2,
+    city: parcel.city,
+    district: parcel.district,
+    state: parcel.state,
+    pinCode: parcel.pinCode,
+  };
+  return {
+    ...parcel,
+    senderAddress: parcel.companyAddress,
+    senderMobileNumber: parcel.companyMobileNumber,
+    receiverAddress,
+    clientAddress: formatReceiverAddress(receiverAddress),
+  };
+}

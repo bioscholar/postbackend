@@ -1,0 +1,270 @@
+<div class="dashboard">
+  <header class="topbar">
+    <button
+      class="topbar__menu"
+      type="button"
+      aria-label="Toggle sidebar"
+      aria-controls="parcel-reports-sidebar"
+      [attr.aria-expanded]="sidebarOpen"
+      (click)="toggleSidebar()"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+    <img class="topbar__logo" src="/aroora-logo.webp" alt="Aroora" />
+    <span class="topbar__divider" aria-hidden="true"></span>
+    <span class="topbar__product">Parcel Management</span>
+    <app-profile-menu></app-profile-menu>
+  </header>
+
+  <div class="dashboard-layout">
+    <aside
+      id="parcel-reports-sidebar"
+      class="sidebar"
+      [class.sidebar--collapsed]="!sidebarOpen"
+      [attr.aria-hidden]="!sidebarOpen"
+      aria-label="Sidebar"
+    >
+      <nav class="sidebar__navigation" aria-label="Main navigation">
+        <a
+          class="sidebar__item"
+          routerLink="/create-parcel"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v18M3 12h18" />
+          </svg>
+          <span>Create Parcel</span>
+        </a>
+        <a
+          class="sidebar__item"
+          routerLink="/parcel-history"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 5h16v15H4zM8 9h8M8 13h8M8 17h5" />
+          </svg>
+          <span>Parcel History</span>
+        </a>
+        <a
+          class="sidebar__item"
+          routerLink="/parcel-reports"
+          aria-current="page"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-6" />
+          </svg>
+          <span>Parcel Reports</span>
+        </a>
+        <a
+          class="sidebar__item"
+          routerLink="/profile"
+          [attr.tabindex]="sidebarOpen ? 0 : -1"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+          </svg>
+          <span>Profile</span>
+        </a>
+        @if (auth.isAdmin()) {
+          <a
+            class="sidebar__item"
+            routerLink="/user-management"
+            [attr.tabindex]="sidebarOpen ? 0 : -1"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6" />
+            </svg>
+            <span>User Management</span>
+          </a>
+        }
+      </nav>
+    </aside>
+
+    <main class="dashboard-main">
+      <section class="parcel-workspace report-workspace">
+        <header class="report-page-heading">
+          <div>
+            <p class="report-eyebrow">REPORTING</p>
+            <h1>Parcel Reports</h1>
+            <p>Generate parcel sending reports by date range.</p>
+          </div>
+          <span class="report-heading-badge">DATE RANGE REPORT</span>
+        </header>
+
+        <form
+          class="report-filter-card"
+          [formGroup]="filterForm"
+          (ngSubmit)="generateReport()"
+          novalidate
+        >
+          <div class="report-filter-card__intro">
+            <div class="report-filter-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3.5" y="5" width="17" height="16" rx="2" />
+                <path d="M7.5 3v4M16.5 3v4M3.5 10h17M8 14h3M8 17h7" />
+              </svg>
+            </div>
+            <div>
+              <h2>Choose report period</h2>
+              <p>Select the parcel sent date range to preview matching records.</p>
+            </div>
+          </div>
+
+          <div class="report-filter-card__fields">
+            <label class="report-field">
+              <span>From Date</span>
+              <input
+                type="date"
+                formControlName="fromDate"
+                required
+                [attr.aria-invalid]="filterForm.controls.fromDate.touched && filterForm.controls.fromDate.invalid"
+              />
+              @if (filterForm.controls.fromDate.touched && filterForm.controls.fromDate.hasError('required')) {
+                <span class="report-field__error">Please select From Date.</span>
+              }
+            </label>
+
+            <label class="report-field">
+              <span>To Date</span>
+              <input
+                type="date"
+                formControlName="toDate"
+                required
+                [attr.aria-invalid]="filterForm.controls.toDate.touched && (filterForm.controls.toDate.invalid || filterForm.hasError('dateRange'))"
+              />
+              @if (filterForm.controls.toDate.touched && filterForm.controls.toDate.hasError('required')) {
+                <span class="report-field__error">Please select To Date.</span>
+              } @else if (filterForm.hasError('dateRange')) {
+                <span class="report-field__error">From Date cannot be later than To Date.</span>
+              }
+            </label>
+          </div>
+
+          <div class="report-filter-card__actions">
+            <button
+              class="report-button report-button--primary"
+              type="submit"
+              [disabled]="reportState() === 'loading'"
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-6" />
+              </svg>
+              Generate Report
+            </button>
+            <button
+              class="report-button report-button--secondary"
+              type="button"
+              [disabled]="!canDownload() || downloading()"
+              (click)="downloadExcel()"
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v4h16v-4" />
+              </svg>
+              {{ downloading() ? 'Downloading…' : 'Download Excel' }}
+            </button>
+            <button
+              class="report-button report-button--reset"
+              type="button"
+              (click)="resetFilters()"
+            >
+              Reset Filters
+            </button>
+          </div>
+        </form>
+
+        <section class="report-preview" aria-labelledby="report-preview-title">
+          <header class="report-preview__heading">
+            <div>
+              <p class="report-eyebrow">RESULTS</p>
+              <h2 id="report-preview-title">Report Preview</h2>
+            </div>
+            @if (reportState() === 'table') {
+              <span class="report-result-count">{{ reportParcelCount() }} parcels</span>
+            }
+          </header>
+
+          @if (reportState() === 'initial') {
+            <div class="report-state" role="status" aria-live="polite">
+              <span class="report-state__icon report-state__icon--initial" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <rect x="4" y="4" width="16" height="17" rx="2" />
+                  <path d="M8 2v4M16 2v4M4 9h16M8 13h8M8 17h5" />
+                </svg>
+              </span>
+              <h3>Select a date range</h3>
+              <p>Choose From Date and To Date, then generate your report.</p>
+            </div>
+          } @else if (reportState() === 'loading') {
+            <div class="report-state" role="status" aria-live="polite">
+              <span class="report-spinner" aria-hidden="true"></span>
+              <h3>Generating report</h3>
+              <p>Please wait while the report preview is prepared.</p>
+            </div>
+          } @else if (reportState() === 'empty') {
+            <div class="report-state" role="status" aria-live="polite">
+              <span class="report-state__icon report-state__icon--empty" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M4 5h16v14H4zM8 9h8M8 13h5" />
+                  <path d="m16 16 4 4m0-4-4 4" />
+                </svg>
+              </span>
+              <h3>No parcel records found for the selected date range.</h3>
+              <p>Try a different date range to view parcel records.</p>
+            </div>
+          } @else if (reportState() === 'error') {
+            <div class="report-state report-state--error" role="alert">
+              <span class="report-state__icon report-state__icon--empty" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v6m0 4h.01" />
+                </svg>
+              </span>
+              <h3>Unable to load parcel report.</h3>
+              <p>Please check your connection and try again.</p>
+            </div>
+          } @else if (reportState() === 'table') {
+            <div class="report-table-scroll">
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Parcel Number</th>
+                    <th scope="col">Parcel Date</th>
+                    <th scope="col">Sender Company</th>
+                    <th scope="col">Receiver Name</th>
+                    <th scope="col">Receiver Mobile Number</th>
+                    <th scope="col">City</th>
+                    <th scope="col">District</th>
+                    <th scope="col">Product Name</th>
+                    <th scope="col">Quality</th>
+                    <th scope="col">Sample Invoice</th>
+                    <th scope="col">Parcel Company Name</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (record of reportRows(); track record.rowId) {
+                    <tr>
+                      <td>{{ record.parcelId }}</td>
+                      <td>{{ record.sentDate }}</td>
+                      <td>{{ record.senderCompany }}</td>
+                      <td>{{ record.receiverName }}</td>
+                      <td>{{ record.receiverMobileNumber }}</td>
+                      <td>{{ record.city }}</td>
+                      <td>{{ record.district }}</td>
+                      <td>{{ record.productName }}</td>
+                      <td>{{ record.quality }}</td>
+                      <td>{{ record.sampleInvoice }}</td>
+                      <td>{{ record.parcelCompanyName }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      </section>
+    </main>
+  </div>
+</div>

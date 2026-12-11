@@ -1,0 +1,101 @@
+<main class="login-page">
+  <div class="ambient ambient--aqua" aria-hidden="true"></div>
+  <div class="ambient ambient--teal" aria-hidden="true"></div>
+  <div class="ambient ambient--blue" aria-hidden="true"></div>
+
+  <section class="login-card" aria-labelledby="welcome-title">
+    <header class="brand">
+      <img class="brand__logo" src="/aroora-logo.webp" alt="Aroora" />
+      <h1 id="welcome-title">Welcome Back!</h1>
+    </header>
+
+    <form [formGroup]="loginForm" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="identifier">Username or Email Address</label>
+        <div
+          class="input-wrap"
+          [class.input-wrap--invalid]="loginForm.controls.identifier.touched && loginForm.controls.identifier.invalid"
+        >
+          <input
+            id="identifier"
+            type="text"
+            formControlName="identifier"
+            placeholder="Enter your username or email"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            [attr.aria-describedby]="loginForm.controls.identifier.touched && loginForm.controls.identifier.invalid ? 'identifier-error' : null"
+            [attr.aria-invalid]="loginForm.controls.identifier.touched && loginForm.controls.identifier.invalid"
+          />
+        </div>
+        @if (loginForm.controls.identifier.touched && loginForm.controls.identifier.hasError('required')) {
+          <span class="field-error" id="identifier-error">Enter your username or email address.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div
+          class="input-wrap input-wrap--password"
+          [class.input-wrap--invalid]="loginForm.controls.password.touched && loginForm.controls.password.invalid"
+        >
+          <input
+            id="password"
+            [type]="passwordVisible ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            [attr.aria-describedby]="loginForm.controls.password.touched && loginForm.controls.password.invalid ? 'password-error' : null"
+            [attr.aria-invalid]="loginForm.controls.password.touched && loginForm.controls.password.invalid"
+          />
+          <button
+            class="visibility-button"
+            type="button"
+            [attr.aria-label]="passwordVisible ? 'Hide password' : 'Show password'"
+            [attr.aria-pressed]="passwordVisible"
+            (click)="passwordVisible = !passwordVisible"
+          >
+            @if (passwordVisible) {
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m3 3 18 18M10.6 10.7a2 2 0 0 0 2.7 2.7" />
+                <path d="M9.9 5.2A10.9 10.9 0 0 1 12 5c5.5 0 9 7 9 7s-1 1.8-2.7 3.4M6.2 6.3C3.9 8 3 12 3 12s3.5 7 9 7a9.7 9.7 0 0 0 3-.5" />
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3 12s3.5-7 9-7 9 7 9 7-3.5 7-9 7-9-7-9-7Z" />
+                <circle cx="12" cy="12" r="2.5" />
+              </svg>
+            }
+          </button>
+        </div>
+        @if (loginForm.controls.password.touched && loginForm.controls.password.hasError('required')) {
+          <span class="field-error" id="password-error">Enter your password.</span>
+        } @else if (loginForm.controls.password.touched && loginForm.controls.password.hasError('minlength')) {
+          <span class="field-error" id="password-error">Password must be at least 8 characters.</span>
+        }
+      </div>
+
+      <div class="form-options">
+        <label class="remember">
+          <input type="checkbox" formControlName="rememberMe" />
+          <span class="remember__box" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none"><path d="m3.5 8 3 3 6-6" /></svg>
+          </span>
+          <span>Remember Me</span>
+        </label>
+        <button class="text-button" type="button" (click)="requestPasswordReset()">
+          Forgot Password?
+        </button>
+      </div>
+
+      <button class="submit-button" type="submit" [disabled]="submitting()">
+        @if (submitting()) {
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Signing in…</span>
+        } @else {
+          <span>Sign In</span>
+        }
+      </button>
+    </form>
+  </section>
+</main>

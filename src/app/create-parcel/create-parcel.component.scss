@@ -1,0 +1,137 @@
+.product-list {
+  display: grid;
+  gap: 14px;
+}
+
+.product-entry {
+  padding: 18px;
+  border: 1px solid #e1ebf0;
+  border-radius: 14px;
+  background: #fbfdfe;
+}
+
+.product-entry__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.product-entry__heading h3 {
+  margin: 0;
+  color: #17364b;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.product-entry__remove {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid #f0d8da;
+  border-radius: 9px;
+  background: #fff;
+  color: #a63c43;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.product-entry__remove:focus-visible {
+  outline: 3px solid rgba(166, 60, 67, 0.2);
+  outline-offset: 2px;
+}
+
+.product-entry__remove:disabled,
+.print-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+  box-shadow: none;
+  transform: none;
+}
+
+.print-button--secondary {
+  border: 1px solid #d5e1e7;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(25, 70, 91, 0.06);
+  color: #31596a;
+}
+
+.print-button--secondary:hover:not(:disabled) {
+  box-shadow: 0 7px 16px rgba(25, 70, 91, 0.11);
+  transform: translateY(-1px);
+}
+
+.save-spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: parcel-save-spin 700ms linear infinite;
+}
+
+@keyframes parcel-save-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.product-entry__remove svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.form-actions--add {
+  padding-top: 0;
+}
+
+.form-grid--address {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 19px;
+}
+
+.form-grid--address .form-field > span small {
+  color: #718794;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.form-actions--save {
+  gap: 12px;
+}
+
+.save-message {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #b9e0d1;
+  border-radius: 10px;
+  background: #effaf5;
+  color: #1b6c4a;
+  font-size: 0.86rem;
+  font-weight: 550;
+}
+
+.save-message--error {
+  border-color: #efc8ca;
+  background: #fff5f5;
+  color: #a63c43;
+}
+
+@media (max-width: 640px) {
+  .product-entry {
+    padding: 14px;
+  }
+
+  .form-grid--address {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

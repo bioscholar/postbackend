@@ -1,0 +1,93 @@
+<section class="toast-container" aria-label="Notifications">
+  @for (notification of notificationService.notifications(); track notification.id) {
+    <article
+      class="toast"
+      [class.toast--success]="notification.type === 'success'"
+      [class.toast--error]="notification.type === 'error'"
+      [class.toast--warning]="notification.type === 'warning'"
+      [class.toast--info]="notification.type === 'info'"
+      [class.toast--leaving]="notification.leaving"
+      [attr.role]="notification.type === 'error' ? 'alert' : 'status'"
+      aria-live="polite"
+    >
+      <span class="toast__icon" aria-hidden="true">
+        @switch (notification.type) {
+          @case ('success') {
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="m5 12 4 4L19 6" />
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+          }
+          @case ('error') {
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v6m0 4h.01" />
+            </svg>
+          }
+          @case ('warning') {
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M10.3 4.7 2.8 18a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.7a2 2 0 0 0-3.4 0Z"
+              />
+              <path d="M12 9v4m0 3h.01" />
+            </svg>
+          }
+          @case ('info') {
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5m0-8h.01" />
+            </svg>
+          }
+        }
+      </span>
+      <div class="toast__content">
+        <h2>{{ notification.title }}</h2>
+        <p>{{ notification.message }}</p>
+      </div>
+      <button
+        class="toast__close"
+        type="button"
+        aria-label="Dismiss notification"
+        (click)="close(notification.id)"
+      >
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="m5 5 10 10M15 5 5 15" />
+        </svg>
+      </button>
+    </article>
+  }
+</section>
+
+@if (notificationService.confirmation(); as confirmation) {
+  <div class="confirmation-backdrop">
+    <section
+      class="confirmation-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirmation-title"
+      aria-describedby="confirmation-message"
+    >
+      <span class="confirmation-dialog__icon" aria-hidden="true">!</span>
+      <div>
+        <h2 id="confirmation-title">{{ confirmation.title }}</h2>
+        <p id="confirmation-message">{{ confirmation.message }}</p>
+      </div>
+      <div class="confirmation-dialog__actions">
+        <button
+          class="confirmation-dialog__button confirmation-dialog__button--cancel"
+          type="button"
+          (click)="resolveConfirmation(false)"
+        >
+          {{ confirmation.cancelLabel }}
+        </button>
+        <button
+          class="confirmation-dialog__button confirmation-dialog__button--confirm"
+          type="button"
+          (click)="resolveConfirmation(true)"
+        >
+          {{ confirmation.confirmLabel }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
