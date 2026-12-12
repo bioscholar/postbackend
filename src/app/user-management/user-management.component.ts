@@ -20,10 +20,7 @@ import { EmployeeService } from './employee.service';
   selector: 'app-user-management',
   imports: [DatePipe, ReactiveFormsModule, RouterLink, ProfileMenuComponent],
   templateUrl: './user-management.component.html',
-  styleUrls: [
-    '../dashboard/dashboard.component.scss',
-    './user-management.component.scss',
-  ],
+  styleUrls: ['./user-management.component.scss'],
 })
 export class UserManagementComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);

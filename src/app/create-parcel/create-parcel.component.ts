@@ -48,10 +48,7 @@ interface SavedParcelLabel {
   selector: 'app-create-parcel',
   imports: [ReactiveFormsModule, RouterLink, ProfileMenuComponent],
   templateUrl: './create-parcel.component.html',
-  styleUrls: [
-    '../dashboard/dashboard.component.scss',
-    './create-parcel.component.scss',
-  ],
+  styleUrls: ['./create-parcel.component.scss'],
 })
 export class CreateParcelComponent {
   private readonly formBuilder = inject(FormBuilder);

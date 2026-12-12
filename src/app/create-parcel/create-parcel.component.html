@@ -27,6 +27,7 @@
       aria-label="Sidebar"
     >
       <nav class="sidebar__navigation" aria-label="Main navigation">
+        <span class="sidebar__section-label" aria-hidden="true">Navigation</span>
         <a
           class="sidebar__item"
           routerLink="/create-parcel"
@@ -87,6 +88,21 @@
 
     <main class="dashboard-main">
       <section class="parcel-workspace">
+        <header class="page-heading">
+          <div>
+            <p class="page-eyebrow">DISPATCH &amp; LABELS</p>
+            <h1>Create Parcel</h1>
+            <p class="page-heading__description">
+              Enter sender, receiver, and sample product details to save a parcel and print its shipping label.
+            </p>
+          </div>
+          @if (savedParcel; as parcel) {
+            <span class="page-badge page-badge--mono">Saved · {{ parcel.parcelNumber }}</span>
+          } @else {
+            <span class="page-badge">NEW SHIPMENT</span>
+          }
+        </header>
+
         <form
           class="parcel-form"
           [formGroup]="parcelForm"
@@ -95,44 +111,48 @@
         >
           <section class="form-section form-section--sender" aria-labelledby="sender-heading">
             <div class="form-section__heading">
-              <h1 id="sender-heading">Sender Address</h1>
+              <span class="form-section__step" aria-hidden="true">01</span>
+              <h2 id="sender-heading">Sender Address</h2>
             </div>
-            <label class="form-field">
-              <span>Our Company Address</span>
-              <textarea
-                rows="4"
-                formControlName="senderAddress"
-                autocomplete="street-address"
-                required
-                [attr.aria-invalid]="parcelForm.controls.senderAddress.touched && parcelForm.controls.senderAddress.invalid"
-              ></textarea>
-              @if (parcelForm.controls.senderAddress.touched && parcelForm.controls.senderAddress.hasError('required')) {
-                <span class="form-field__error">Enter the sender address.</span>
-              }
-            </label>
-            <label class="form-field">
-              <span>Company Mobile Number</span>
-              <input
-                type="tel"
-                formControlName="senderMobileNumber"
-                autocomplete="tel"
-                inputmode="numeric"
-                pattern="[0-9]{10}"
-                maxlength="10"
-                placeholder="10-digit company mobile number"
-                required
-                [attr.aria-invalid]="parcelForm.controls.senderMobileNumber.touched && parcelForm.controls.senderMobileNumber.invalid"
-              />
-              @if (parcelForm.controls.senderMobileNumber.touched && parcelForm.controls.senderMobileNumber.hasError('required')) {
-                <span class="form-field__error">Enter the company mobile number.</span>
-              } @else if (parcelForm.controls.senderMobileNumber.touched && parcelForm.controls.senderMobileNumber.hasError('pattern')) {
-                <span class="form-field__error">Enter a valid 10-digit Indian mobile number.</span>
-              }
-            </label>
+            <div class="form-grid form-grid--sender">
+              <label class="form-field">
+                <span>Our Company Address</span>
+                <textarea
+                  rows="4"
+                  formControlName="senderAddress"
+                  autocomplete="street-address"
+                  required
+                  [attr.aria-invalid]="parcelForm.controls.senderAddress.touched && parcelForm.controls.senderAddress.invalid"
+                ></textarea>
+                @if (parcelForm.controls.senderAddress.touched && parcelForm.controls.senderAddress.hasError('required')) {
+                  <span class="form-field__error">Enter the sender address.</span>
+                }
+              </label>
+              <label class="form-field">
+                <span>Company Mobile Number</span>
+                <input
+                  type="tel"
+                  formControlName="senderMobileNumber"
+                  autocomplete="tel"
+                  inputmode="numeric"
+                  pattern="[0-9]{10}"
+                  maxlength="10"
+                  placeholder="10-digit company mobile number"
+                  required
+                  [attr.aria-invalid]="parcelForm.controls.senderMobileNumber.touched && parcelForm.controls.senderMobileNumber.invalid"
+                />
+                @if (parcelForm.controls.senderMobileNumber.touched && parcelForm.controls.senderMobileNumber.hasError('required')) {
+                  <span class="form-field__error">Enter the company mobile number.</span>
+                } @else if (parcelForm.controls.senderMobileNumber.touched && parcelForm.controls.senderMobileNumber.hasError('pattern')) {
+                  <span class="form-field__error">Enter a valid 10-digit Indian mobile number.</span>
+                }
+              </label>
+            </div>
           </section>
 
           <section class="form-section" aria-labelledby="receiver-heading">
             <div class="form-section__heading">
+              <span class="form-section__step" aria-hidden="true">02</span>
               <h2 id="receiver-heading">Receiver Details</h2>
             </div>
             <div class="form-grid form-grid--recipient">
@@ -202,7 +222,7 @@
                   <span class="form-field__error">PIN code must contain exactly 6 digits.</span>
                 }
               </label>
-              <label class="form-field">
+              <label class="form-field form-field--wide">
                 <span>Address Line 1</span>
                 <input
                   type="text"
@@ -216,7 +236,7 @@
                   <span class="form-field__error">Enter address line 1.</span>
                 }
               </label>
-              <label class="form-field">
+              <label class="form-field form-field--wide">
                 <span>Address Line 2 <small>(Optional)</small></span>
                 <input
                   type="text"
@@ -225,53 +245,56 @@
                   placeholder="Landmark, area"
                 />
               </label>
-              <label class="form-field">
-                <span>City</span>
-                <input
-                  type="text"
-                  formControlName="city"
-                  autocomplete="address-level2"
-                  placeholder="City"
-                  required
-                  [attr.aria-invalid]="parcelForm.controls.receiverAddress.controls.city.touched && parcelForm.controls.receiverAddress.controls.city.invalid"
-                />
-                @if (parcelForm.controls.receiverAddress.controls.city.touched && parcelForm.controls.receiverAddress.controls.city.hasError('required')) {
-                  <span class="form-field__error">Enter the city.</span>
-                }
-              </label>
-              <label class="form-field">
-                <span>District</span>
-                <input
-                  type="text"
-                  formControlName="district"
-                  autocomplete="address-level3"
-                  placeholder="District"
-                  required
-                  [attr.aria-invalid]="parcelForm.controls.receiverAddress.controls.district.touched && parcelForm.controls.receiverAddress.controls.district.invalid"
-                />
-                @if (parcelForm.controls.receiverAddress.controls.district.touched && parcelForm.controls.receiverAddress.controls.district.hasError('required')) {
-                  <span class="form-field__error">Enter the district.</span>
-                }
-              </label>
-              <label class="form-field">
-                <span>State</span>
-                <input
-                  type="text"
-                  formControlName="state"
-                  autocomplete="address-level1"
-                  placeholder="State"
-                  required
-                  [attr.aria-invalid]="parcelForm.controls.receiverAddress.controls.state.touched && parcelForm.controls.receiverAddress.controls.state.invalid"
-                />
-                @if (parcelForm.controls.receiverAddress.controls.state.touched && parcelForm.controls.receiverAddress.controls.state.hasError('required')) {
-                  <span class="form-field__error">Enter the state.</span>
-                }
-              </label>
+              <div class="form-grid form-grid--location form-field--wide">
+                <label class="form-field">
+                  <span>City</span>
+                  <input
+                    type="text"
+                    formControlName="city"
+                    autocomplete="address-level2"
+                    placeholder="City"
+                    required
+                    [attr.aria-invalid]="parcelForm.controls.receiverAddress.controls.city.touched && parcelForm.controls.receiverAddress.controls.city.invalid"
+                  />
+                  @if (parcelForm.controls.receiverAddress.controls.city.touched && parcelForm.controls.receiverAddress.controls.city.hasError('required')) {
+                    <span class="form-field__error">Enter the city.</span>
+                  }
+                </label>
+                <label class="form-field">
+                  <span>District</span>
+                  <input
+                    type="text"
+                    formControlName="district"
+                    autocomplete="address-level3"
+                    placeholder="District"
+                    required
+                    [attr.aria-invalid]="parcelForm.controls.receiverAddress.controls.district.touched && parcelForm.controls.receiverAddress.controls.district.invalid"
+                  />
+                  @if (parcelForm.controls.receiverAddress.controls.district.touched && parcelForm.controls.receiverAddress.controls.district.hasError('required')) {
+                    <span class="form-field__error">Enter the district.</span>
+                  }
+                </label>
+                <label class="form-field">
+                  <span>State</span>
+                  <input
+                    type="text"
+                    formControlName="state"
+                    autocomplete="address-level1"
+                    placeholder="State"
+                    required
+                    [attr.aria-invalid]="parcelForm.controls.receiverAddress.controls.state.touched && parcelForm.controls.receiverAddress.controls.state.invalid"
+                  />
+                  @if (parcelForm.controls.receiverAddress.controls.state.touched && parcelForm.controls.receiverAddress.controls.state.hasError('required')) {
+                    <span class="form-field__error">Enter the state.</span>
+                  }
+                </label>
+              </div>
             </div>
           </section>
 
           <section class="form-section" aria-labelledby="products-heading">
             <div class="form-section__heading">
+              <span class="form-section__step" aria-hidden="true">03</span>
               <h2 id="products-heading">Product Details</h2>
             </div>
             <div class="product-list" formArrayName="products">
@@ -335,7 +358,7 @@
               <span class="form-field__error">Add at least one product.</span>
             }
             <div class="form-actions form-actions--add">
-              <button class="print-button" type="button" (click)="addProduct()">
+              <button class="print-button print-button--outline" type="button" (click)="addProduct()">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M12 5v14M5 12h14" />
                 </svg>
@@ -346,6 +369,7 @@
 
           <section class="form-section form-section--courier" aria-labelledby="courier-heading">
             <div class="form-section__heading">
+              <span class="form-section__step" aria-hidden="true">04</span>
               <h2 id="courier-heading">Courier Details</h2>
             </div>
             <label class="form-field">

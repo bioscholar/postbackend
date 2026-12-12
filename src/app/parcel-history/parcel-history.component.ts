@@ -50,10 +50,7 @@ type ProductForm = FormGroup<{
   selector: 'app-parcel-history',
   imports: [DatePipe, ReactiveFormsModule, RouterLink, ProfileMenuComponent],
   templateUrl: './parcel-history.component.html',
-  styleUrls: [
-    '../dashboard/dashboard.component.scss',
-    './parcel-history.component.scss',
-  ],
+  styleUrls: ['./parcel-history.component.scss'],
 })
 export class ParcelHistoryComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);

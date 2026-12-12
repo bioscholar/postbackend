@@ -52,10 +52,7 @@ const dateRangeValidator: ValidatorFn = (
   selector: 'app-parcel-reports',
   imports: [ReactiveFormsModule, RouterLink, ProfileMenuComponent],
   templateUrl: './parcel-reports.component.html',
-  styleUrls: [
-    '../dashboard/dashboard.component.scss',
-    './parcel-reports.component.scss',
-  ],
+  styleUrls: ['./parcel-reports.component.scss'],
 })
 export class ParcelReportsComponent {
   private readonly formBuilder = inject(FormBuilder);

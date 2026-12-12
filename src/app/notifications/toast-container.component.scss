@@ -16,7 +16,8 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(15, 35, 48, 0.42);
+  background: rgba(11, 29, 43, 0.48);
+  backdrop-filter: blur(4px);
   animation: toast-enter 180ms ease-out both;
 }
 

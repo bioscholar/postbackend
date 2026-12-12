@@ -20,10 +20,7 @@ import { handleProfileApiError } from './profile-api-error';
   selector: 'app-profile',
   imports: [DatePipe, ReactiveFormsModule, RouterLink, ProfileMenuComponent],
   templateUrl: './profile.component.html',
-  styleUrls: [
-    '../dashboard/dashboard.component.scss',
-    './profile.component.scss',
-  ],
+  styleUrls: ['./profile.component.scss'],
 })
 export class ProfileComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
