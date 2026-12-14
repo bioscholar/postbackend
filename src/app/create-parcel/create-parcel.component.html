@@ -610,13 +610,12 @@
       @if (savedParcel; as parcel) {
         <section
           class="print-label print-label--shipping"
+          [class.shipping-label--many-products]="parcel.products.length > 3"
+          [class.shipping-label--dense-products]="parcel.products.length > 6"
           aria-label="Saved parcel shipping label"
         >
           <div class="shipping-label__addresses">
             <section class="print-label__receiver">
-              <p class="print-address__parcel-number">
-                Parcel Number: <strong>{{ parcel.parcelNumber }}</strong>
-              </p>
               <h2>TO</h2>
               <p class="print-address__attention">
                 <strong>{{ parcel.clientName }}</strong>
@@ -663,31 +662,39 @@
             <h2>PRODUCT DETAILS</h2>
             @for (product of parcel.products; track $index) {
               <div class="shipping-label__product">
-                <p class="shipping-label__detail-row">
+                <p class="shipping-label__product-name">
                   <span class="shipping-label__detail-label">Product Name</span>
                   <strong>{{ product.productName }}</strong>
                 </p>
-                <p class="shipping-label__detail-row">
-                  <span class="shipping-label__detail-label">Packaging Type</span>
-                  <strong>{{ product.packagingType }}</strong>
-                </p>
-                <p class="shipping-label__detail-row">
-                  <span class="shipping-label__detail-label">Quantity</span>
-                  <strong>{{ product.productQuantity }}</strong>
-                </p>
-                <p class="shipping-label__detail-row">
-                  <span class="shipping-label__detail-label">Number of Packages</span>
-                  <strong>
-                    {{ product.packageCount }}
-                    {{ product.packageCount === 1 ? 'package' : 'packages' }}
-                  </strong>
-                </p>
-                @if (product.weight !== null) {
-                  <p class="shipping-label__detail-row">
-                    <span class="shipping-label__detail-label">Weight</span>
-                    <strong>{{ product.weight }}</strong>
-                  </p>
-                }
+                <div class="shipping-label__product-details">
+                  <span class="shipping-label__product-detail">
+                    <span class="shipping-label__detail-label">Packaging Type</span>
+                    <strong>{{ product.packagingType }}</strong>
+                  </span>
+                  <span class="shipping-label__product-detail">
+                    <span class="shipping-label__detail-label">Quantity</span>
+                    <strong>{{ product.productQuantity }}</strong>
+                  </span>
+                  <span class="shipping-label__product-detail">
+                    <span class="shipping-label__detail-label">Number of Packages</span>
+                    <strong>
+                      {{ product.packageCount }}
+                      {{ product.packageCount === 1 ? 'package' : 'packages' }}
+                    </strong>
+                  </span>
+                  @if (product.weight !== null) {
+                    <span class="shipping-label__product-detail">
+                      <span class="shipping-label__detail-label">Weight</span>
+                      <strong>{{ product.weight }}</strong>
+                    </span>
+                  }
+                  @if (product.quality) {
+                    <span class="shipping-label__product-detail">
+                      <span class="shipping-label__detail-label">Quality</span>
+                      <strong>{{ product.quality }}</strong>
+                    </span>
+                  }
+                </div>
               </div>
             }
           </section>

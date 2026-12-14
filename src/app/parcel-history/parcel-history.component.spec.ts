@@ -340,11 +340,14 @@ describe('ParcelHistoryComponent API integration', () => {
     expect(
       sender?.querySelector('.print-label__sender-title')?.textContent?.trim(),
     ).toBe('FROM');
+    expect(sender?.querySelector('.print-label__logo')).not.toBeNull();
     expect(sender?.querySelector('.shipping-label__sender-address')?.textContent)
       .toContain(parcel.companyAddress);
     expect(sender?.textContent).toContain('8925444005');
     expect(sender?.textContent).not.toContain('No 61/2A, Attur Main Road');
     const printLabel = element.querySelector('.print-label--shipping');
+    expect(printLabel?.querySelector('.shipping-label__parcel-number')).toBeNull();
+    expect(printLabel?.textContent).not.toContain(parcel.parcelNumber);
     expect(printLabel?.textContent).toContain('COURIER DETAILS');
     expect(printLabel?.textContent).toContain('Courier Company');
     expect(printLabel?.textContent).toContain('Professional Couriers');
@@ -355,6 +358,12 @@ describe('ParcelHistoryComponent API integration', () => {
     expect(printLabel?.textContent).toContain('Can');
     expect(printLabel?.textContent).toContain('2 cans');
     expect(printLabel?.textContent).toContain('2 packages');
+    expect(printLabel?.textContent).toContain('Quality');
+    expect(printLabel?.textContent).toContain('A');
+    expect(printLabel?.textContent).toContain('Weight');
+    expect(printLabel?.textContent).toContain('1.5');
+    expect(printLabel?.textContent).not.toContain('Sample Invoice');
+    expect(printLabel?.querySelectorAll('.shipping-label__product')).toHaveLength(1);
     expect(printLabel?.textContent).not.toContain('AKR');
     expect(printLabel?.textContent).not.toContain('Probiotic – 2 can');
     const labelSections = Array.from(

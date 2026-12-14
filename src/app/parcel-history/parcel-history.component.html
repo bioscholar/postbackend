@@ -578,6 +578,8 @@
         <section
           #printLabel
           class="print-label print-label--shipping"
+          [class.shipping-label--many-products]="parcel.products.length > 3"
+          [class.shipping-label--dense-products]="parcel.products.length > 6"
           aria-label="Parcel shipping label"
           [attr.aria-busy]="isPreparingPrint"
         >
@@ -629,31 +631,45 @@
             <h2>PRODUCT DETAILS</h2>
             @for (product of parcel.products; track $index) {
               <div class="shipping-label__product">
-                <p class="shipping-label__detail-row">
+                <p class="shipping-label__product-name">
                   <span class="shipping-label__detail-label">Product Name</span>
                   <strong>{{ product.productName }}</strong>
                 </p>
-                @if (product.packagingType) {
-                  <p class="shipping-label__detail-row">
+                <div class="shipping-label__product-details">
+                  @if (product.packagingType) {
+                    <span class="shipping-label__product-detail">
                     <span class="shipping-label__detail-label">Packaging Type</span>
                     <strong>{{ product.packagingType }}</strong>
-                  </p>
-                }
-                @if (product.productQuantity) {
-                  <p class="shipping-label__detail-row">
+                    </span>
+                  }
+                  @if (product.productQuantity) {
+                    <span class="shipping-label__product-detail">
                     <span class="shipping-label__detail-label">Quantity</span>
                     <strong>{{ product.productQuantity }}</strong>
-                  </p>
-                }
-                @if (product.numberOfPackages !== undefined) {
-                  <p class="shipping-label__detail-row">
-                    <span class="shipping-label__detail-label">Number of Packages</span>
-                    <strong>
-                      {{ product.numberOfPackages }}
-                      {{ product.numberOfPackages === 1 ? 'package' : 'packages' }}
-                    </strong>
-                  </p>
-                }
+                    </span>
+                  }
+                  @if (product.numberOfPackages !== undefined) {
+                    <span class="shipping-label__product-detail">
+                      <span class="shipping-label__detail-label">Number of Packages</span>
+                      <strong>
+                        {{ product.numberOfPackages }}
+                        {{ product.numberOfPackages === 1 ? 'package' : 'packages' }}
+                      </strong>
+                    </span>
+                  }
+                  @if (product.weight) {
+                    <span class="shipping-label__product-detail">
+                      <span class="shipping-label__detail-label">Weight</span>
+                      <strong>{{ product.weight }}</strong>
+                    </span>
+                  }
+                  @if (product.quality) {
+                    <span class="shipping-label__product-detail">
+                      <span class="shipping-label__detail-label">Quality</span>
+                      <strong>{{ product.quality }}</strong>
+                    </span>
+                  }
+                </div>
               </div>
             }
           </section>

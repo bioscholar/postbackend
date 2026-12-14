@@ -222,6 +222,20 @@ describe('CreateParcelComponent API integration', () => {
       'Probiotic',
     );
     expect(element.querySelector('.print-label--shipping .print-label__logo')).not.toBeNull();
+    const printedLabel = element.querySelector('.print-label--shipping');
+    expect(printedLabel?.querySelector('.shipping-label__parcel-number')).toBeNull();
+    expect(printedLabel?.textContent).not.toContain('PCL-2026-042');
+    const printedProducts = Array.from(
+      printedLabel?.querySelectorAll('.shipping-label__product') ?? [],
+    );
+    expect(printedProducts).toHaveLength(2);
+    expect(printedProducts[0].textContent).toContain('Zebrafish');
+    expect(printedProducts[0].textContent).toContain('Quality');
+    expect(printedProducts[0].textContent).toContain('A');
+    expect(printedProducts[1].textContent).toContain('Algal Sample');
+    expect(printedProducts[1].textContent).toContain('Quality');
+    expect(printedProducts[1].textContent).toContain('B');
+    expect(printedLabel?.textContent).not.toContain('Sample Invoice');
     const labelSections = Array.from(
       element.querySelectorAll(
         '.shipping-label__addresses > *, .shipping-label__courier, .shipping-label__products',
