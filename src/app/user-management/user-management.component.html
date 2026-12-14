@@ -147,6 +147,8 @@
                   <input type="text" formControlName="fullName" autocomplete="name" />
                   @if (userForm.controls.fullName.touched && userForm.controls.fullName.hasError('required')) {
                     <small>Enter the employee's full name.</small>
+                  } @else if (userForm.controls.fullName.hasError('server')) {
+                    <small>{{ userForm.controls.fullName.getError('server') }}</small>
                   }
                 </label>
                 <label class="user-field">
@@ -156,6 +158,8 @@
                     <small>Enter an email address.</small>
                   } @else if (userForm.controls.email.touched && userForm.controls.email.hasError('email')) {
                     <small>Enter a valid email address.</small>
+                  } @else if (userForm.controls.email.hasError('server')) {
+                    <small>{{ userForm.controls.email.getError('server') }}</small>
                   }
                 </label>
                 <label class="user-field">
@@ -171,6 +175,8 @@
                     <small>Enter a mobile number.</small>
                   } @else if (userForm.controls.mobileNumber.touched && userForm.controls.mobileNumber.hasError('pattern')) {
                     <small>Enter a valid 10-digit mobile number.</small>
+                  } @else if (userForm.controls.mobileNumber.hasError('server')) {
+                    <small>{{ userForm.controls.mobileNumber.getError('server') }}</small>
                   }
                 </label>
                 <label class="user-field">
@@ -180,6 +186,8 @@
                     <small>Enter a username.</small>
                   } @else if (userForm.controls.username.touched && userForm.controls.username.hasError('pattern')) {
                     <small>Use letters, numbers, dots, underscores or hyphens.</small>
+                  } @else if (userForm.controls.username.hasError('server')) {
+                    <small>{{ userForm.controls.username.getError('server') }}</small>
                   }
                 </label>
                 @if (!editingUserId) {
@@ -195,6 +203,8 @@
                       <small>Enter a password.</small>
                     } @else if (userForm.controls.password.touched && userForm.controls.password.hasError('minlength')) {
                       <small>Password must be at least 8 characters.</small>
+                    } @else if (userForm.controls.password.hasError('server')) {
+                      <small>{{ userForm.controls.password.getError('server') }}</small>
                     }
                   </label>
                   <label class="user-field">
@@ -209,6 +219,8 @@
                       <small>Confirm the password.</small>
                     } @else if (passwordMismatch) {
                       <small>Passwords do not match.</small>
+                    } @else if (userForm.controls.confirmPassword.hasError('server')) {
+                      <small>{{ userForm.controls.confirmPassword.getError('server') }}</small>
                     }
                   </label>
                   <label class="user-field">

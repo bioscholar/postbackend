@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '../auth/auth.service';
+import { ApiMutationResult, extractSuccessMessage } from './api-response';
 
 export type SampleInvoice = 'Yes' | 'No';
 
@@ -34,6 +35,7 @@ export type UpdateParcelRequest = ParcelRequest;
 export interface CreatedParcelResponse {
   id: string | null;
   parcelNumber: string;
+  message?: string;
 }
 
 export interface ParcelRecord extends ParcelRequest {
@@ -65,19 +67,22 @@ export class ParcelService {
       .pipe(map(parseParcel));
   }
 
-  updateParcel(id: string, request: UpdateParcelRequest): Observable<void> {
+  updateParcel(
+    id: string,
+    request: UpdateParcelRequest,
+  ): Observable<ApiMutationResult> {
     return this.http
       .put<unknown>(
         `${PARCELS_API_URL}/${encodeURIComponent(id)}`,
         request,
       )
-      .pipe(map(() => undefined));
+      .pipe(map((response) => ({ message: extractSuccessMessage(response) })));
   }
 
-  deleteParcel(id: string): Observable<void> {
+  deleteParcel(id: string): Observable<ApiMutationResult> {
     return this.http
       .delete<unknown>(`${PARCELS_API_URL}/${encodeURIComponent(id)}`)
-      .pipe(map(() => undefined));
+      .pipe(map((response) => ({ message: extractSuccessMessage(response) })));
   }
 
   searchParcels(clientName: string): Observable<ParcelRecord[]> {
@@ -101,6 +106,7 @@ export class ParcelService {
 }
 
 function parseCreatedParcel(value: unknown): CreatedParcelResponse {
+  const topLevelMessage = extractSuccessMessage(value);
   const record = unwrapRecord(value);
   const parcelNumber = readString(
     record,
@@ -113,7 +119,8 @@ function parseCreatedParcel(value: unknown): CreatedParcelResponse {
   }
 
   const id = readIdentifier(record, 'id', 'parcelId');
-  return { id, parcelNumber };
+  const message = topLevelMessage ?? extractSuccessMessage(record);
+  return message ? { id, parcelNumber, message } : { id, parcelNumber };
 }
 
 function parseParcelList(value: unknown): ParcelRecord[] {

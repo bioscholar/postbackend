@@ -138,6 +138,7 @@
             <button
               class="history-filter__apply"
               type="button"
+              [disabled]="loading()"
               (click)="applyFilters()"
             >
               Apply Filter
@@ -145,7 +146,7 @@
             <button
               class="history-filter__clear"
               type="button"
-              [disabled]="!filtersActive"
+              [disabled]="!filtersActive || loading()"
               (click)="clearFilters()"
             >
               Clear Filters
@@ -167,10 +168,13 @@
           }
 
           @if (loading()) {
-            <p class="history-empty" role="status">Loading parcel records…</p>
+            <p class="history-empty" role="status">
+              <span class="history-spinner" aria-hidden="true"></span>
+              Loading parcel records…
+            </p>
           } @else if (statusType() === 'error' && parcels().length === 0) {
             <p class="history-empty history-empty--error" role="alert">
-              Failed to load parcel records.
+              {{ statusMessage() || 'Failed to load parcel records.' }}
             </p>
           } @else if (parcels().length === 0) {
             <p class="history-empty">No parcel records found.</p>
@@ -308,18 +312,29 @@
                         <textarea rows="3" formControlName="companyAddress" required></textarea>
                         @if (editForm.controls.companyAddress.touched && editForm.controls.companyAddress.hasError('required')) {
                           <span class="form-field__error">Enter the sender address.</span>
+                        } @else if (editForm.controls.companyAddress.hasError('server')) {
+                          <span class="form-field__error">{{ editForm.controls.companyAddress.getError('server') }}</span>
                         }
                       </label>
                       <label class="form-field">
                         <span>Company Mobile Number</span>
                         <input type="tel" inputmode="numeric" maxlength="10" formControlName="companyMobileNumber" required />
-                        @if (editForm.controls.companyMobileNumber.touched && editForm.controls.companyMobileNumber.hasError('pattern')) {
+                        @if (editForm.controls.companyMobileNumber.touched && editForm.controls.companyMobileNumber.hasError('required')) {
+                          <span class="form-field__error">Enter the company mobile number.</span>
+                        } @else if (editForm.controls.companyMobileNumber.touched && editForm.controls.companyMobileNumber.hasError('pattern')) {
                           <span class="form-field__error">Enter a valid company mobile number.</span>
+                        } @else if (editForm.controls.companyMobileNumber.hasError('server')) {
+                          <span class="form-field__error">{{ editForm.controls.companyMobileNumber.getError('server') }}</span>
                         }
                       </label>
                       <label class="form-field">
                         <span>Parcel Date</span>
                         <input type="date" formControlName="parcelDate" required />
+                        @if (editForm.controls.parcelDate.touched && editForm.controls.parcelDate.hasError('required')) {
+                          <span class="form-field__error">Select the parcel date.</span>
+                        } @else if (editForm.controls.parcelDate.hasError('server')) {
+                          <span class="form-field__error">{{ editForm.controls.parcelDate.getError('server') }}</span>
+                        }
                       </label>
                     </div>
                     <div class="form-grid form-grid--recipient">
@@ -328,6 +343,8 @@
                         <input type="text" formControlName="clientName" required />
                         @if (editForm.controls.clientName.touched && editForm.controls.clientName.hasError('required')) {
                           <span class="form-field__error">Enter the client name.</span>
+                        } @else if (editForm.controls.clientName.hasError('server')) {
+                          <span class="form-field__error">{{ editForm.controls.clientName.getError('server') }}</span>
                         }
                       </label>
                       <label class="form-field">
@@ -337,6 +354,8 @@
                           <span class="form-field__error">Enter the mobile number.</span>
                         } @else if (editForm.controls.mobileNumber.touched && editForm.controls.mobileNumber.hasError('pattern')) {
                           <span class="form-field__error">Mobile number must contain exactly 10 digits.</span>
+                        } @else if (editForm.controls.mobileNumber.hasError('server')) {
+                          <span class="form-field__error">{{ editForm.controls.mobileNumber.getError('server') }}</span>
                         }
                       </label>
                     </div>
@@ -439,26 +458,33 @@
                       Add Product
                     </button>
 
-                    <label class="form-field">
-                      <span>Parcel Company Name</span>
-                      <input type="text" formControlName="parcelCompanyName" required />
-                      @if (editForm.controls.parcelCompanyName.touched && editForm.controls.parcelCompanyName.hasError('required')) {
-                        <span class="form-field__error">Enter the parcel company name.</span>
-                      }
-                    </label>
-                    <div class="form-actions">
-                      <button
-                        class="print-button"
-                        type="button"
-                        [disabled]="savingChanges()"
-                        (click)="saveChanges()"
-                      >
-                        {{ savingChanges() ? 'Saving…' : 'Save Changes' }}
-                      </button>
-                      <button class="history-action" type="button" (click)="cancelEdit()">
-                        Cancel
-                      </button>
-                    </div>
+                      <label class="form-field">
+                        <span>Parcel Company Name</span>
+                        <input type="text" formControlName="parcelCompanyName" required />
+                        @if (editForm.controls.parcelCompanyName.touched && editForm.controls.parcelCompanyName.hasError('required')) {
+                          <span class="form-field__error">Enter the parcel company name.</span>
+                        } @else if (editForm.controls.parcelCompanyName.hasError('server')) {
+                          <span class="form-field__error">{{ editForm.controls.parcelCompanyName.getError('server') }}</span>
+                        }
+                      </label>
+                      <div class="form-actions">
+                        <button
+                          class="print-button"
+                          type="button"
+                          [disabled]="savingChanges()"
+                          (click)="saveChanges()"
+                        >
+                          {{ savingChanges() ? 'Saving…' : 'Save Changes' }}
+                        </button>
+                        <button
+                          class="history-action"
+                          type="button"
+                          [disabled]="savingChanges()"
+                          (click)="cancelEdit()"
+                        >
+                          Cancel
+                        </button>
+                      </div>
                   </form>
                 }
               </article>

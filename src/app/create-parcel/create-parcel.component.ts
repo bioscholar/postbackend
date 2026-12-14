@@ -11,10 +11,12 @@ import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProfileMenuComponent } from '../profile-menu/profile-menu.component';
 import { AuthService } from '../auth/auth.service';
+import { NotificationService } from '../notifications/notification.service';
 import {
-  NotificationService,
-  safeApiMessage,
-} from '../notifications/notification.service';
+  applyServerFieldErrors,
+  clearServerFieldErrors,
+  extractFieldErrors,
+} from '../services/api-response';
 import { handleParcelApiError } from '../services/parcel-api-error';
 import {
   CreateParcelRequest,
@@ -130,6 +132,7 @@ export class CreateParcelComponent {
       return;
     }
 
+    clearServerFieldErrors(this.parcelForm);
     this.parcelForm.markAllAsTouched();
     if (this.parcelForm.invalid) {
       this.showValidationError();
@@ -170,26 +173,39 @@ export class CreateParcelComponent {
           senderMobileNumber: formValue.senderMobileNumber,
           receiverAddress,
         };
-        this.saveMessage = `Parcel created successfully. Parcel Number: ${created.parcelNumber}`;
+        const baseMessage =
+          created.message && created.message.includes(created.parcelNumber)
+            ? created.message
+            : created.message
+              ? `${created.message} Parcel Number: ${created.parcelNumber}`
+              : `Parcel created successfully. Parcel Number: ${created.parcelNumber}`;
+        this.saveMessage = baseMessage;
         this.saveMessageType = 'success';
-        this.notifications.success(
-          'Parcel Created',
-          `Parcel created successfully. Parcel Number: ${created.parcelNumber}`,
-        );
+        this.notifications.success('Parcel Created', baseMessage);
       },
       error: (error: unknown) => {
         this.saving.set(false);
         this.savedParcel = null;
-        this.saveMessage =
-          safeApiMessage(error) ?? 'Failed to create parcel.';
-        this.saveMessageType = 'error';
-        handleParcelApiError(
+        const fieldErrors = extractFieldErrors(error);
+        applyServerFieldErrors(this.parcelForm, fieldErrors, {
+          companyAddress: 'senderAddress',
+          companyMobileNumber: 'senderMobileNumber',
+          flatNoDoorNo: 'receiverAddress.flatNoDoorNo',
+          pinCode: 'receiverAddress.pinCode',
+          addressLine1: 'receiverAddress.addressLine1',
+          addressLine2: 'receiverAddress.addressLine2',
+          city: 'receiverAddress.city',
+          district: 'receiverAddress.district',
+          state: 'receiverAddress.state',
+        });
+        this.saveMessage = handleParcelApiError(
           error,
           'Failed to create parcel.',
           this.auth,
           this.router,
           this.notifications,
         );
+        this.saveMessageType = 'error';
       },
     });
   }

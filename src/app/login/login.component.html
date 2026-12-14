@@ -30,6 +30,8 @@
         </div>
         @if (loginForm.controls.identifier.touched && loginForm.controls.identifier.hasError('required')) {
           <span class="field-error" id="identifier-error">Enter your username or email address.</span>
+        } @else if (loginForm.controls.identifier.hasError('server')) {
+          <span class="field-error" id="identifier-error">{{ loginForm.controls.identifier.getError('server') }}</span>
         }
       </div>
 
@@ -72,6 +74,8 @@
           <span class="field-error" id="password-error">Enter your password.</span>
         } @else if (loginForm.controls.password.touched && loginForm.controls.password.hasError('minlength')) {
           <span class="field-error" id="password-error">Password must be at least 8 characters.</span>
+        } @else if (loginForm.controls.password.hasError('server')) {
+          <span class="field-error" id="password-error">{{ loginForm.controls.password.getError('server') }}</span>
         }
       </div>
 

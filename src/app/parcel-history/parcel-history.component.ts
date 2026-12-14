@@ -29,6 +29,11 @@ import {
 } from '../services/parcel.service';
 import { handleParcelApiError } from '../services/parcel-api-error';
 import {
+  applyServerFieldErrors,
+  clearServerFieldErrors,
+  extractFieldErrors,
+} from '../services/api-response';
+import {
   formatReceiverAddress,
   ReceiverAddress,
 } from '../create-parcel/parcel-storage.service';
@@ -301,6 +306,7 @@ export class ParcelHistoryComponent implements OnInit {
       return;
     }
 
+    clearServerFieldErrors(this.editForm);
     this.editForm.markAllAsTouched();
     if (this.editForm.invalid) {
       this.notifications.error(
@@ -337,22 +343,33 @@ export class ParcelHistoryComponent implements OnInit {
     this.parcelService
       .updateParcel(parcelBeingEdited.id, request)
       .subscribe({
-        next: () => {
+        next: (result) => {
+          const message = result.message ?? 'Parcel updated successfully.';
           this.savingChanges.set(false);
           this.editingParcel.set(null);
           this.statusMessage.set(
-            `Parcel ${parcelBeingEdited.parcelNumber} updated successfully.`,
+            result.message ??
+              `Parcel ${parcelBeingEdited.parcelNumber} updated successfully.`,
           );
           this.statusType.set('success');
-          this.notifications.success(
-            'Parcel Updated',
-            'Parcel updated successfully.',
-          );
+          this.notifications.success('Parcel Updated', message);
           this.queryParcels();
         },
         error: (error: unknown) => {
           this.savingChanges.set(false);
-          this.handleApiError(error, 'Failed to update parcel.');
+          const fieldErrors = extractFieldErrors(error);
+          applyServerFieldErrors(this.editForm, fieldErrors, {
+            flatNoDoorNo: 'receiverAddress.flatNoDoorNo',
+            pinCode: 'receiverAddress.pinCode',
+            addressLine1: 'receiverAddress.addressLine1',
+            addressLine2: 'receiverAddress.addressLine2',
+            city: 'receiverAddress.city',
+            district: 'receiverAddress.district',
+            state: 'receiverAddress.state',
+          });
+          const message = this.handleApiError(error, 'Failed to update parcel.');
+          this.statusMessage.set(message);
+          this.statusType.set('error');
         },
       });
   }
@@ -377,20 +394,20 @@ export class ParcelHistoryComponent implements OnInit {
 
     this.deletingParcelId.set(parcel.id);
     this.parcelService.deleteParcel(parcel.id).subscribe({
-      next: () => {
+      next: (result) => {
+        const message = result.message ?? 'Parcel deleted successfully.';
         this.deletingParcelId.set(null);
         if (this.selectedParcel()?.id === parcel.id) {
           this.selectedParcel.set(null);
         }
-        this.notifications.success(
-          'Parcel Deleted',
-          'Parcel deleted successfully.',
-        );
+        this.notifications.success('Parcel Deleted', message);
         this.queryParcels();
       },
       error: (error: unknown) => {
         this.deletingParcelId.set(null);
-        this.handleApiError(error, 'Failed to delete parcel.');
+        const message = this.handleApiError(error, 'Failed to delete parcel.');
+        this.statusMessage.set(message);
+        this.statusType.set('error');
       },
     });
   }
@@ -437,9 +454,12 @@ export class ParcelHistoryComponent implements OnInit {
           return;
         }
         this.loading.set(false);
-        this.statusMessage.set('Failed to load parcel records.');
+        const errorMessage = this.handleApiError(
+          error,
+          'Failed to load parcel records.',
+        );
+        this.statusMessage.set(errorMessage);
         this.statusType.set('error');
-        this.handleApiError(error, 'Failed to load parcel records.');
         this.changeDetectorRef.detectChanges();
       },
     });
@@ -506,8 +526,8 @@ export class ParcelHistoryComponent implements OnInit {
     });
   }
 
-  private handleApiError(error: unknown, fallback: string): void {
-    handleParcelApiError(
+  private handleApiError(error: unknown, fallback: string): string {
+    return handleParcelApiError(
       error,
       fallback,
       this.auth,

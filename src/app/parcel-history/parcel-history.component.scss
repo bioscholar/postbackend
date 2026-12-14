@@ -369,6 +369,24 @@
   color: var(--danger-700);
 }
 
+.history-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 2px solid #c8dfe2;
+  border-top-color: var(--teal-600);
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: history-spin 750ms linear infinite;
+}
+
+@keyframes history-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (max-width: 1080px) {
   .history-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));

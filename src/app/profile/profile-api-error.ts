@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
+import { classifyApiError } from '../services/api-response';
 
 export function handleProfileApiError(
   error: unknown,
@@ -13,18 +14,18 @@ export function handleProfileApiError(
     return false;
   }
 
-  if (error.status === 401) {
-    auth.logout();
-    notifications.error(
-      'Session Expired',
-      'Session expired. Please log in again.',
-    );
-    void router.navigate(['/login']);
-    return true;
-  }
+  if (error.status === 401 || error.status === 403) {
+    const classified = classifyApiError(error, 'Access denied.', {
+      forbiddenMessage: 'Access denied.',
+    });
+    if (classified.isUnauthorized) {
+      auth.logout();
+      notifications.error(classified.title, classified.message);
+      void router.navigate(['/login']);
+      return true;
+    }
 
-  if (error.status === 403) {
-    notifications.error('Access Denied', 'Access denied.');
+    notifications.error(classified.title, classified.message);
     return true;
   }
 

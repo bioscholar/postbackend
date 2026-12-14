@@ -151,20 +151,37 @@ export function safeApiMessage(error: unknown): string | null {
     return null;
   }
 
-  const body: unknown = error.error;
+  let body: unknown = error.error;
+  if (typeof body === 'string') {
+    const trimmed = body.trim();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        body = JSON.parse(trimmed) as unknown;
+      } catch {
+        return safeMessageText(trimmed);
+      }
+    } else {
+      return safeMessageText(trimmed);
+    }
+  }
+
   if (typeof body !== 'object' || body === null) {
     return null;
   }
 
   const record = body as Record<string, unknown>;
   const validationMessages = extractValidationMessages(
-    record['errors'] ?? record['validationErrors'],
+    record['errors'] ?? record['fieldErrors'] ?? record['validationErrors'],
   );
   if (validationMessages.length > 0) {
     return validationMessages.slice(0, 3).join(' ');
   }
 
-  return safeMessageText(record['message']) ?? safeMessageText(record['detail']);
+  return (
+    safeMessageText(record['message']) ??
+    safeMessageText(record['detail']) ??
+    safeMessageText(record['error'])
+  );
 }
 
 function extractValidationMessages(value: unknown): string[] {
@@ -189,7 +206,7 @@ function extractValidationMessages(value: unknown): string[] {
     .filter((message): message is string => message !== null);
 }
 
-function safeMessageText(value: unknown): string | null {
+export function safeMessageText(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null;
   }
@@ -199,7 +216,12 @@ function safeMessageText(value: unknown): string | null {
     message.length === 0 ||
     message.length > 180 ||
     /[\r\n<>]/.test(message) ||
-    /\b(stack trace|exception|bearer|password|token)\b/i.test(message) ||
+    /\b(stack trace|exception)\b/i.test(message) ||
+    /[A-Za-z]+Exception\b/.test(message) ||
+    /\.(java|ts|js):\d+\b/i.test(message) ||
+    /\bbearer\s+[a-z0-9._-]+/i.test(message) ||
+    /\beyJ[a-zA-Z0-9_-]{10,}/.test(message) ||
+    /\b(password|token|secret)\s*[:=]\s*\S+/i.test(message) ||
     /\bat\s+[\w.$]+\(/i.test(message)
   ) {
     return null;

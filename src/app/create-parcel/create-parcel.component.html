@@ -126,6 +126,8 @@
                 ></textarea>
                 @if (parcelForm.controls.senderAddress.touched && parcelForm.controls.senderAddress.hasError('required')) {
                   <span class="form-field__error">Enter the sender address.</span>
+                } @else if (parcelForm.controls.senderAddress.hasError('server')) {
+                  <span class="form-field__error">{{ parcelForm.controls.senderAddress.getError('server') }}</span>
                 }
               </label>
               <label class="form-field">
@@ -145,6 +147,8 @@
                   <span class="form-field__error">Enter the company mobile number.</span>
                 } @else if (parcelForm.controls.senderMobileNumber.touched && parcelForm.controls.senderMobileNumber.hasError('pattern')) {
                   <span class="form-field__error">Enter a valid 10-digit Indian mobile number.</span>
+                } @else if (parcelForm.controls.senderMobileNumber.hasError('server')) {
+                  <span class="form-field__error">{{ parcelForm.controls.senderMobileNumber.getError('server') }}</span>
                 }
               </label>
             </div>
@@ -167,6 +171,8 @@
                 />
                 @if (parcelForm.controls.clientName.touched && parcelForm.controls.clientName.hasError('required')) {
                   <span class="form-field__error">Enter the client name.</span>
+                } @else if (parcelForm.controls.clientName.hasError('server')) {
+                  <span class="form-field__error">{{ parcelForm.controls.clientName.getError('server') }}</span>
                 }
               </label>
               <label class="form-field">
@@ -185,6 +191,8 @@
                   <span class="form-field__error">Enter the mobile number.</span>
                 } @else if (parcelForm.controls.mobileNumber.touched && parcelForm.controls.mobileNumber.hasError('pattern')) {
                   <span class="form-field__error">Mobile number must contain exactly 10 digits.</span>
+                } @else if (parcelForm.controls.mobileNumber.hasError('server')) {
+                  <span class="form-field__error">{{ parcelForm.controls.mobileNumber.getError('server') }}</span>
                 }
               </label>
             </div>
@@ -201,6 +209,8 @@
                 />
                 @if (parcelForm.controls.receiverAddress.controls.flatNoDoorNo.touched && parcelForm.controls.receiverAddress.controls.flatNoDoorNo.hasError('required')) {
                   <span class="form-field__error">Enter the flat or door number.</span>
+                } @else if (parcelForm.controls.receiverAddress.controls.flatNoDoorNo.hasError('server')) {
+                  <span class="form-field__error">{{ parcelForm.controls.receiverAddress.controls.flatNoDoorNo.getError('server') }}</span>
                 }
               </label>
               <label class="form-field">
@@ -220,6 +230,8 @@
                   <span class="form-field__error">Enter the PIN code.</span>
                 } @else if (parcelForm.controls.receiverAddress.controls.pinCode.touched && parcelForm.controls.receiverAddress.controls.pinCode.hasError('pattern')) {
                   <span class="form-field__error">PIN code must contain exactly 6 digits.</span>
+                } @else if (parcelForm.controls.receiverAddress.controls.pinCode.hasError('server')) {
+                  <span class="form-field__error">{{ parcelForm.controls.receiverAddress.controls.pinCode.getError('server') }}</span>
                 }
               </label>
               <label class="form-field form-field--wide">
@@ -234,6 +246,8 @@
                 />
                 @if (parcelForm.controls.receiverAddress.controls.addressLine1.touched && parcelForm.controls.receiverAddress.controls.addressLine1.hasError('required')) {
                   <span class="form-field__error">Enter address line 1.</span>
+                } @else if (parcelForm.controls.receiverAddress.controls.addressLine1.hasError('server')) {
+                  <span class="form-field__error">{{ parcelForm.controls.receiverAddress.controls.addressLine1.getError('server') }}</span>
                 }
               </label>
               <label class="form-field form-field--wide">
@@ -258,6 +272,8 @@
                   />
                   @if (parcelForm.controls.receiverAddress.controls.city.touched && parcelForm.controls.receiverAddress.controls.city.hasError('required')) {
                     <span class="form-field__error">Enter the city.</span>
+                  } @else if (parcelForm.controls.receiverAddress.controls.city.hasError('server')) {
+                    <span class="form-field__error">{{ parcelForm.controls.receiverAddress.controls.city.getError('server') }}</span>
                   }
                 </label>
                 <label class="form-field">
@@ -272,6 +288,8 @@
                   />
                   @if (parcelForm.controls.receiverAddress.controls.district.touched && parcelForm.controls.receiverAddress.controls.district.hasError('required')) {
                     <span class="form-field__error">Enter the district.</span>
+                  } @else if (parcelForm.controls.receiverAddress.controls.district.hasError('server')) {
+                    <span class="form-field__error">{{ parcelForm.controls.receiverAddress.controls.district.getError('server') }}</span>
                   }
                 </label>
                 <label class="form-field">
@@ -286,6 +304,8 @@
                   />
                   @if (parcelForm.controls.receiverAddress.controls.state.touched && parcelForm.controls.receiverAddress.controls.state.hasError('required')) {
                     <span class="form-field__error">Enter the state.</span>
+                  } @else if (parcelForm.controls.receiverAddress.controls.state.hasError('server')) {
+                    <span class="form-field__error">{{ parcelForm.controls.receiverAddress.controls.state.getError('server') }}</span>
                   }
                 </label>
               </div>
@@ -382,6 +402,8 @@
               />
               @if (parcelForm.controls.parcelCompanyName.touched && parcelForm.controls.parcelCompanyName.hasError('required')) {
                 <span class="form-field__error">Enter the parcel company name.</span>
+              } @else if (parcelForm.controls.parcelCompanyName.hasError('server')) {
+                <span class="form-field__error">{{ parcelForm.controls.parcelCompanyName.getError('server') }}</span>
               }
             </label>
           </section>

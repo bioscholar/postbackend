@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
-import { NotificationService, safeApiMessage } from '../notifications/notification.service';
+import { NotificationService } from '../notifications/notification.service';
+import { classifyApiError } from './api-response';
 
 export function handleParcelApiError(
   error: unknown,
@@ -9,33 +10,33 @@ export function handleParcelApiError(
   auth: AuthService,
   router: Router,
   notifications: NotificationService,
-): void {
-  if (error instanceof HttpErrorResponse && error.status === 401) {
+  notFoundMessage = 'The requested parcel record could not be found.',
+): string {
+  const classified = classifyApiError(error, fallbackMessage, {
+    forbiddenMessage: 'Access denied.',
+    notFoundMessage,
+    validationTitle: 'Invalid Parcel Details',
+    requestFailedTitle:
+      error instanceof HttpErrorResponse ? 'Parcel Request Failed' : 'Parcel Error',
+  });
+
+  if (classified.isUnauthorized) {
     auth.logout();
-    notifications.error(
-      'Session Expired',
-      'Session expired. Please log in again.',
-    );
+    notifications.error(classified.title, classified.message);
     void router.navigate(['/login']);
-    return;
+    return classified.message;
   }
 
-  if (error instanceof HttpErrorResponse && error.status === 403) {
-    notifications.error('Access Denied', 'Access denied.');
-    return;
+  if (
+    error instanceof HttpErrorResponse &&
+    error.status === 400 &&
+    classified.message === fallbackMessage
+  ) {
+    const validationMessage = 'Invalid parcel details.';
+    notifications.error('Invalid Parcel Details', validationMessage);
+    return validationMessage;
   }
 
-  const message = safeApiMessage(error);
-  if (error instanceof HttpErrorResponse && error.status === 400) {
-    notifications.error(
-      'Invalid Parcel Details',
-      message ?? 'Invalid parcel details.',
-    );
-    return;
-  }
-
-  notifications.error(
-    error instanceof HttpErrorResponse ? 'Parcel Request Failed' : 'Parcel Error',
-    message ?? fallbackMessage,
-  );
+  notifications.error(classified.title, classified.message);
+  return classified.message;
 }

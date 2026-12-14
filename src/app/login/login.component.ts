@@ -15,6 +15,12 @@ import {
   NotificationService,
   safeApiMessage,
 } from '../notifications/notification.service';
+import {
+  applyServerFieldErrors,
+  classifyApiError,
+  clearServerFieldErrors,
+  extractFieldErrors,
+} from '../services/api-response';
 
 export interface SignInRequest {
   identifier: string;
@@ -50,6 +56,7 @@ export class LoginComponent {
   protected passwordVisible = false;
 
   protected submit(): void {
+    clearServerFieldErrors(this.loginForm);
     if (this.loginForm.invalid || this.submitting()) {
       this.loginForm.markAllAsTouched();
       return;
@@ -102,49 +109,53 @@ export class LoginComponent {
   }
 
   private notifyLoginError(error: unknown): void {
-    if (!(error instanceof HttpErrorResponse)) {
-      this.notifications.error('Sign In Failed', 'Unexpected server error.');
+    const fieldErrors = extractFieldErrors(error);
+    applyServerFieldErrors(this.loginForm, fieldErrors, {
+      username: 'identifier',
+      email: 'identifier',
+    });
+
+    if (error instanceof HttpErrorResponse && error.status === 401) {
+      const responseMessage = safeApiMessage(error);
+      const specificMessage =
+        responseMessage && !/^unauthorized$/i.test(responseMessage)
+          ? responseMessage
+          : null;
+      if (/disabled|inactive/i.test(specificMessage ?? '')) {
+        this.notifications.error(
+          'Account Disabled',
+          specificMessage ?? 'Account is disabled.',
+        );
+      } else {
+        this.notifications.error(
+          'Login Failed',
+          specificMessage ?? 'Invalid username or password.',
+        );
+      }
       return;
     }
 
-    const responseMessage = safeApiMessage(error);
-    const specificMessage =
-      responseMessage &&
-      !/^(bad request|unauthorized|forbidden|internal server error)$/i.test(
-        responseMessage,
-      )
-        ? responseMessage
-        : null;
-    if (/disabled|inactive/i.test(specificMessage ?? '')) {
-      this.notifications.error(
-        'Account Disabled',
-        specificMessage ?? 'Account is disabled.',
-      );
-    } else if (error.status === 0) {
-      this.notifications.error(
-        'Connection Failed',
-        'Backend server connection failed.',
-      );
-    } else if (error.status === 401) {
-      this.notifications.error(
-        'Login Failed',
-        specificMessage ?? 'Invalid username or password.',
-      );
-    } else if (error.status === 403) {
-      this.notifications.error(
-        'Access Denied',
-        specificMessage ?? 'Access denied.',
-      );
-    } else if (error.status === 400) {
+    const classified = classifyApiError(error, 'Unexpected server error.', {
+      forbiddenMessage: 'Access denied.',
+    });
+
+    if (/disabled|inactive/i.test(classified.message)) {
+      this.notifications.error('Account Disabled', classified.message);
+      return;
+    }
+
+    if (
+      error instanceof HttpErrorResponse &&
+      error.status === 400 &&
+      classified.message === 'Unexpected server error.'
+    ) {
       this.notifications.error(
         'Validation Error',
-        specificMessage ?? 'Please check the username/email and password fields.',
+        'Please check the username/email and password fields.',
       );
-    } else {
-      this.notifications.error(
-        'Server Error',
-        specificMessage ?? 'Unexpected server error.',
-      );
+      return;
     }
+
+    this.notifications.error(classified.title, classified.message);
   }
 }

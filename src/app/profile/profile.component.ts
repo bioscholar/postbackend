@@ -10,8 +10,14 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
-import { NotificationService, safeApiMessage } from '../notifications/notification.service';
+import { NotificationService } from '../notifications/notification.service';
 import { ProfileMenuComponent } from '../profile-menu/profile-menu.component';
+import {
+  applyServerFieldErrors,
+  classifyApiError,
+  clearServerFieldErrors,
+  extractFieldErrors,
+} from '../services/api-response';
 import { Profile } from '../services/profile.models';
 import { ProfileService } from '../services/profile.service';
 import { handleProfileApiError } from './profile-api-error';
@@ -119,6 +125,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
+    clearServerFieldErrors(this.profileForm);
     this.profileForm.markAllAsTouched();
     if (this.profileForm.invalid) {
       return;
@@ -134,14 +141,12 @@ export class ProfileComponent implements OnInit {
         mobileNumber: values.mobileNumber.trim(),
       })
       .subscribe({
-        next: () => {
+        next: (result) => {
+          const message = result.message ?? 'Profile updated successfully.';
           this.saving.set(false);
           this.isEditing = false;
-          this.statusMessage.set('Profile updated successfully.');
-          this.notifications.success(
-            'Profile Updated',
-            'Profile updated successfully.',
-          );
+          this.statusMessage.set(message);
+          this.notifications.success('Profile Updated', message);
           this.loadProfile();
         },
         error: (error: unknown) => {
@@ -156,6 +161,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
+    clearServerFieldErrors(this.passwordForm);
     this.passwordForm.markAllAsTouched();
     if (this.passwordForm.hasError('passwordMismatch')) {
       this.notifications.error(
@@ -172,14 +178,12 @@ export class ProfileComponent implements OnInit {
     this.profileService
       .changePassword(this.passwordForm.getRawValue())
       .subscribe({
-        next: () => {
+        next: (result) => {
+          const message = result.message ?? 'Password changed successfully.';
           this.changingPassword.set(false);
           this.passwordForm.reset();
-          this.statusMessage.set('Password changed successfully.');
-          this.notifications.success(
-            'Password Changed',
-            'Password changed successfully.',
-          );
+          this.statusMessage.set(message);
+          this.notifications.success('Password Changed', message);
         },
         error: (error: unknown) => {
           this.changingPassword.set(false);
@@ -214,8 +218,12 @@ export class ProfileComponent implements OnInit {
       },
       error: (error: unknown) => {
         this.loading.set(false);
-        this.loadError.set('Failed to load profile.');
-        this.handleApiError(error, 'Failed to load profile.', 'profile');
+        const errorMessage = this.handleApiError(
+          error,
+          'Failed to load profile.',
+          'profile',
+        );
+        this.loadError.set(errorMessage);
       },
     });
   }
@@ -224,49 +232,59 @@ export class ProfileComponent implements OnInit {
     error: unknown,
     fallback: string,
     operation: 'profile' | 'password',
-  ): void {
+  ): string {
     if (
       handleProfileApiError(error, this.auth, this.router, this.notifications)
     ) {
-      if (operation === 'profile') {
-        this.loadError.set('Session expired. Please log in again.');
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        return 'Session expired. Please log in again.';
       }
-      return;
+      return 'Access denied.';
     }
 
-    const responseMessage = readBackendMessage(error);
-    const normalizedMessage = responseMessage?.toLowerCase() ?? '';
+    const fieldErrors = extractFieldErrors(error);
+    applyServerFieldErrors(
+      operation === 'profile' ? this.profileForm : this.passwordForm,
+      fieldErrors,
+    );
+
+    const classified = classifyApiError(error, fallback, {
+      notFoundMessage: 'Profile could not be found.',
+      requestFailedTitle:
+        operation === 'profile' ? 'Profile Request Failed' : 'Password Change Failed',
+    });
+
+    const responseMessage = readBackendMessage(error) ?? classified.message;
+    const normalizedMessage = responseMessage.toLowerCase();
     if (
       /username.{0,30}(already exists|exists|taken|duplicate)|duplicate.{0,30}username/.test(
         normalizedMessage,
       )
     ) {
-      this.notifications.error('Username Already Exists', 'Username already exists.');
-      return;
+      const msg = 'Username already exists.';
+      this.notifications.error('Username Already Exists', msg);
+      return msg;
     }
     if (
       /email.{0,30}(already exists|exists|taken|duplicate)|duplicate.{0,30}email/.test(
         normalizedMessage,
       )
     ) {
-      this.notifications.error('Email Already Exists', 'Email already exists.');
-      return;
+      const msg = 'Email already exists.';
+      this.notifications.error('Email Already Exists', msg);
+      return msg;
     }
     if (
       operation === 'password' &&
       /current.{0,30}password|password.{0,30}current/.test(normalizedMessage)
     ) {
-      this.notifications.error(
-        'Invalid Current Password',
-        'Current password is incorrect.',
-      );
-      return;
+      const msg = 'Current password is incorrect.';
+      this.notifications.error('Invalid Current Password', msg);
+      return msg;
     }
 
-    this.notifications.error(
-      operation === 'profile' ? 'Profile Request Failed' : 'Password Change Failed',
-      safeApiMessage(error) ?? fallback,
-    );
+    this.notifications.error(classified.title, classified.message);
+    return classified.message;
   }
 }
 

@@ -224,7 +224,7 @@
                 </svg>
               </span>
               <h3>Unable to load parcel report.</h3>
-              <p>Please check your connection and try again.</p>
+              <p>{{ reportErrorMessage() || 'Please check your connection and try again.' }}</p>
             </div>
           } @else if (reportState() === 'table') {
             <div class="report-table-scroll">

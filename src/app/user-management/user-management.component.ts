@@ -1,5 +1,4 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import {
   FormBuilder,
@@ -9,10 +8,13 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { ProfileMenuComponent } from '../profile-menu/profile-menu.component';
+import { NotificationService } from '../notifications/notification.service';
 import {
-  NotificationService,
-  safeApiMessage,
-} from '../notifications/notification.service';
+  applyServerFieldErrors,
+  classifyApiError,
+  clearServerFieldErrors,
+  extractFieldErrors,
+} from '../services/api-response';
 import { CreateEmployeeRequest, Employee } from './employee.models';
 import { EmployeeService } from './employee.service';
 
@@ -120,6 +122,7 @@ export class UserManagementComponent implements OnInit {
       return;
     }
 
+    clearServerFieldErrors(this.userForm);
     this.userForm.markAllAsTouched();
     this.formError = '';
     this.passwordMismatch = false;
@@ -151,13 +154,11 @@ export class UserManagementComponent implements OnInit {
         mobileNumber: form.mobileNumber.trim(),
       };
       this.employeeService.updateEmployee(this.editingUserId, request).subscribe({
-        next: () => {
+        next: (result) => {
+          const message = result.message ?? 'Employee details updated successfully.';
           this.saving.set(false);
-          this.notifications.success(
-            'Employee Updated',
-            'Employee details updated successfully.',
-          );
-          this.statusMessage = 'Employee details updated successfully.';
+          this.notifications.success('Employee Updated', message);
+          this.statusMessage = message;
           this.closeForm();
           this.loadEmployees();
         },
@@ -179,13 +180,11 @@ export class UserManagementComponent implements OnInit {
       active: form.active,
     };
     this.employeeService.createEmployee(request).subscribe({
-      next: () => {
+      next: (result) => {
+        const message = result.message ?? 'Employee created successfully.';
         this.saving.set(false);
-        this.notifications.success(
-          'Employee Created',
-          'Employee created successfully.',
-        );
-        this.statusMessage = 'Employee created successfully.';
+        this.notifications.success('Employee Created', message);
+        this.statusMessage = message;
         this.closeForm();
         this.loadEmployees();
       },
@@ -220,13 +219,16 @@ export class UserManagementComponent implements OnInit {
 
     this.statusUpdatingId.set(user.id);
     this.employeeService.setEmployeeActive(user.id, active).subscribe({
-      next: () => {
+      next: (result) => {
+        const message =
+          result.message ??
+          (active
+            ? 'Employee activated successfully.'
+            : 'Employee deactivated successfully.');
         this.statusUpdatingId.set(null);
         this.notifications.success(
           active ? 'Employee Activated' : 'Employee Deactivated',
-          active
-            ? 'Employee activated successfully.'
-            : 'Employee deactivated successfully.',
+          message,
         );
         this.statusMessage = `${user.name} is now ${active ? 'active' : 'inactive'}.`;
         this.loadEmployees();
@@ -256,71 +258,47 @@ export class UserManagementComponent implements OnInit {
       },
       error: (error: unknown) => {
         this.listLoading.set(false);
-        this.listError.set('Unable to load employees.');
-        this.handleApiError(error, 'Failed to load employees.');
+        const message = this.handleApiError(error, 'Failed to load employees.');
+        this.listError.set(message);
       },
     });
   }
 
   private setFormError(error: unknown, fallback: string): void {
-    const responseMessage = safeApiMessage(error);
-    const message =
-      responseMessage &&
-      !/^(bad request|unauthorized|forbidden|conflict|internal server error|validation failed)$/i.test(
-        responseMessage,
-      )
-        ? responseMessage
-        : null;
-    this.formError = message ?? fallback;
-    this.handleApiError(error, fallback);
+    const fieldErrors = extractFieldErrors(error);
+    applyServerFieldErrors(this.userForm, fieldErrors, {
+      name: 'fullName',
+    });
+    this.formError = this.handleApiError(error, fallback);
   }
 
-  private handleApiError(error: unknown, fallback: string): void {
-    if (error instanceof HttpErrorResponse && error.status === 401) {
+  private handleApiError(error: unknown, fallback: string): string {
+    const classified = classifyApiError(error, fallback, {
+      forbiddenMessage: 'You do not have permission to manage employees.',
+      notFoundMessage: 'The requested employee record could not be found.',
+      requestFailedTitle: 'Request Failed',
+    });
+
+    if (classified.isUnauthorized) {
       this.auth.logout();
-      this.notifications.error(
-        'Session Expired',
-        'Session expired. Please log in again.',
-      );
+      this.notifications.error(classified.title, classified.message);
       void this.router.navigate(['/login']);
-      return;
+      return classified.message;
     }
 
-    if (error instanceof HttpErrorResponse && error.status === 403) {
-      this.notifications.error(
-        'Access Denied',
-        'You do not have permission to manage employees.',
-      );
-      return;
-    }
-
-    const message = safeApiMessage(error);
-    if (/username.{0,30}(already exists|exists|taken)|duplicate.{0,30}username/i.test(message ?? '')) {
-      this.notifications.error(
-        'Username Already Exists',
-        message ?? 'Username already exists.',
-      );
-    } else if (/email.{0,30}(already exists|exists|taken)|duplicate.{0,30}email/i.test(message ?? '')) {
-      this.notifications.error(
-        'Email Already Exists',
-        message ?? 'Email already exists.',
-      );
-    } else if (/mobile.{0,30}(invalid|number)|invalid.{0,30}mobile/i.test(message ?? '')) {
-      this.notifications.error(
-        'Invalid Mobile Number',
-        message ?? 'Invalid mobile number.',
-      );
-    } else if (/passwords?.{0,30}(match|mismatch)|confirm password/i.test(message ?? '')) {
-      this.notifications.error(
-        'Passwords Do Not Match',
-        message ?? 'Passwords do not match.',
-      );
+    const message = classified.message;
+    if (/username.{0,30}(already exists|exists|taken)|duplicate.{0,30}username/i.test(message)) {
+      this.notifications.error('Username Already Exists', message);
+    } else if (/email.{0,30}(already exists|exists|taken)|duplicate.{0,30}email/i.test(message)) {
+      this.notifications.error('Email Already Exists', message);
+    } else if (/mobile.{0,30}(invalid|number)|invalid.{0,30}mobile/i.test(message)) {
+      this.notifications.error('Invalid Mobile Number', message);
+    } else if (/passwords?.{0,30}(match|mismatch)|confirm password/i.test(message)) {
+      this.notifications.error('Passwords Do Not Match', message);
     } else {
-      this.notifications.error(
-        error instanceof HttpErrorResponse ? 'Request Failed' : 'Something Went Wrong',
-        message ?? fallback,
-      );
+      this.notifications.error(classified.title, message);
     }
+    return message;
   }
 
   private resetForm(): void {

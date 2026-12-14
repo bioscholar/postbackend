@@ -137,6 +137,8 @@
                     <input type="text" formControlName="name" autocomplete="name" />
                     @if (profileForm.controls.name.touched && profileForm.controls.name.hasError('required')) {
                       <small class="profile-field__error">Enter your name.</small>
+                    } @else if (profileForm.controls.name.hasError('server')) {
+                      <small class="profile-field__error">{{ profileForm.controls.name.getError('server') }}</small>
                     }
                   </label>
                 } @else {
@@ -170,6 +172,8 @@
                     <small class="profile-field__error">Enter a username.</small>
                   } @else if (profileForm.controls.username.touched && profileForm.controls.username.hasError('pattern')) {
                     <small class="profile-field__error">Use letters, numbers, dots, underscores or hyphens.</small>
+                  } @else if (profileForm.controls.username.hasError('server')) {
+                    <small class="profile-field__error">{{ profileForm.controls.username.getError('server') }}</small>
                   }
                 </label>
                 <label class="profile-field">
@@ -179,6 +183,8 @@
                     <small class="profile-field__error">Enter your email.</small>
                   } @else if (profileForm.controls.email.touched && profileForm.controls.email.hasError('email')) {
                     <small class="profile-field__error">Enter a valid email address.</small>
+                  } @else if (profileForm.controls.email.hasError('server')) {
+                    <small class="profile-field__error">{{ profileForm.controls.email.getError('server') }}</small>
                   }
                 </label>
                 <label class="profile-field">
@@ -188,6 +194,8 @@
                     <small class="profile-field__error">Enter your mobile number.</small>
                   } @else if (profileForm.controls.mobileNumber.touched && profileForm.controls.mobileNumber.hasError('pattern')) {
                     <small class="profile-field__error">Enter a valid 10-digit mobile number.</small>
+                  } @else if (profileForm.controls.mobileNumber.hasError('server')) {
+                    <small class="profile-field__error">{{ profileForm.controls.mobileNumber.getError('server') }}</small>
                   }
                 </label>
               } @else {
@@ -279,6 +287,8 @@
                 <input [type]="showPasswords() ? 'text' : 'password'" formControlName="currentPassword" autocomplete="current-password" />
                 @if (passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.hasError('required')) {
                   <small class="profile-field__error">Enter your current password.</small>
+                } @else if (passwordForm.controls.currentPassword.hasError('server')) {
+                  <small class="profile-field__error">{{ passwordForm.controls.currentPassword.getError('server') }}</small>
                 }
               </label>
               <label class="profile-field">
@@ -288,6 +298,8 @@
                   <small class="profile-field__error">Enter a new password.</small>
                 } @else if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.hasError('minlength')) {
                   <small class="profile-field__error">Use at least 8 characters.</small>
+                } @else if (passwordForm.controls.newPassword.hasError('server')) {
+                  <small class="profile-field__error">{{ passwordForm.controls.newPassword.getError('server') }}</small>
                 }
               </label>
               <label class="profile-field">
@@ -297,6 +309,8 @@
                   <small class="profile-field__error">Confirm your new password.</small>
                 } @else if (passwordForm.controls.confirmPassword.touched && passwordForm.hasError('passwordMismatch')) {
                   <small class="profile-field__error">New passwords do not match.</small>
+                } @else if (passwordForm.controls.confirmPassword.hasError('server')) {
+                  <small class="profile-field__error">{{ passwordForm.controls.confirmPassword.getError('server') }}</small>
                 }
               </label>
             </div>

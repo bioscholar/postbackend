@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '../auth/auth.service';
+import { ApiMutationResult, extractSuccessMessage } from '../services/api-response';
 import {
   CreateEmployeeRequest,
   Employee,
@@ -28,28 +29,28 @@ export class EmployeeService {
       .pipe(map(parseEmployee));
   }
 
-  createEmployee(request: CreateEmployeeRequest): Observable<void> {
+  createEmployee(request: CreateEmployeeRequest): Observable<ApiMutationResult> {
     return this.http
       .post<unknown>(EMPLOYEES_API_URL, request)
-      .pipe(map(() => undefined));
+      .pipe(map((response) => ({ message: extractSuccessMessage(response) })));
   }
 
   updateEmployee(
     id: Employee['id'],
     request: UpdateEmployeeRequest,
-  ): Observable<void> {
+  ): Observable<ApiMutationResult> {
     return this.http
       .put<unknown>(
         `${EMPLOYEES_API_URL}/${encodeURIComponent(String(id))}`,
         request,
       )
-      .pipe(map(() => undefined));
+      .pipe(map((response) => ({ message: extractSuccessMessage(response) })));
   }
 
   setEmployeeActive(
     id: Employee['id'],
     active: boolean,
-  ): Observable<void> {
+  ): Observable<ApiMutationResult> {
     const params = new HttpParams().set('active', active);
     return this.http
       .patch<unknown>(
@@ -57,6 +58,6 @@ export class EmployeeService {
         null,
         { params },
       )
-      .pipe(map(() => undefined));
+      .pipe(map((response) => ({ message: extractSuccessMessage(response) })));
   }
 }

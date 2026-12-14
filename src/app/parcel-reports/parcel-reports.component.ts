@@ -13,6 +13,7 @@ import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
 import { ParcelRecord } from '../services/parcel.service';
 import { ReportService } from '../services/report.service';
+import { resolveBlobApiError } from '../services/api-response';
 import { handleParcelApiError } from '../services/parcel-api-error';
 import { Router } from '@angular/router';
 
@@ -67,6 +68,7 @@ export class ParcelReportsComponent {
   protected readonly reportState = signal<ReportState>('initial');
   protected readonly reportRows = signal<ParcelReportRow[]>([]);
   protected readonly reportParcelCount = signal(0);
+  protected readonly reportErrorMessage = signal('');
   protected readonly downloading = signal(false);
 
   protected readonly filterForm = this.formBuilder.nonNullable.group(
@@ -119,6 +121,7 @@ export class ParcelReportsComponent {
     this.reportState.set('loading');
     this.reportRows.set([]);
     this.reportParcelCount.set(0);
+    this.reportErrorMessage.set('');
     this.generatedRange.set(null);
     const requestVersion = ++this.requestVersion;
     this.reportService.getParcelReport(fromDate, toDate).subscribe({
@@ -147,14 +150,15 @@ export class ParcelReportsComponent {
         if (requestVersion !== this.requestVersion) {
           return;
         }
-        this.reportState.set('error');
-        handleParcelApiError(
+        const message = handleParcelApiError(
           error,
           'Failed to generate report.',
           this.auth,
           this.router,
           this.notifications,
         );
+        this.reportErrorMessage.set(message);
+        this.reportState.set('error');
       },
     });
   }
@@ -187,16 +191,21 @@ export class ParcelReportsComponent {
         }
       },
       error: (error: unknown) => {
-        this.downloading.set(false);
-        handleParcelApiError(
-          error,
-          'Excel download failed.',
-          this.auth,
-          this.router,
-          this.notifications,
-        );
+        void this.handleExcelError(error);
       },
     });
+  }
+
+  private async handleExcelError(error: unknown): Promise<void> {
+    const resolvedError = await resolveBlobApiError(error);
+    this.downloading.set(false);
+    handleParcelApiError(
+      resolvedError,
+      'Excel download failed.',
+      this.auth,
+      this.router,
+      this.notifications,
+    );
   }
 
   protected resetFilters(): void {
@@ -204,6 +213,7 @@ export class ParcelReportsComponent {
     this.filterForm.reset({ fromDate: '', toDate: '' });
     this.reportRows.set([]);
     this.reportParcelCount.set(0);
+    this.reportErrorMessage.set('');
     this.generatedRange.set(null);
     this.reportState.set('initial');
   }

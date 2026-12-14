@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '../auth/auth.service';
+import { ApiMutationResult, extractSuccessMessage } from './api-response';
 import {
   ChangePasswordRequest,
   parseProfile,
@@ -21,15 +22,15 @@ export class ProfileService {
       .pipe(map(parseProfile));
   }
 
-  updateProfile(request: UpdateProfileRequest): Observable<void> {
+  updateProfile(request: UpdateProfileRequest): Observable<ApiMutationResult> {
     return this.http
       .put<unknown>(PROFILE_API_URL, request)
-      .pipe(map(() => undefined));
+      .pipe(map((response) => ({ message: extractSuccessMessage(response) })));
   }
 
-  changePassword(request: ChangePasswordRequest): Observable<void> {
+  changePassword(request: ChangePasswordRequest): Observable<ApiMutationResult> {
     return this.http
       .patch<unknown>(`${PROFILE_API_URL}/change-password`, request)
-      .pipe(map(() => undefined));
+      .pipe(map((response) => ({ message: extractSuccessMessage(response) })));
   }
 }
