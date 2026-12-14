@@ -338,7 +338,7 @@
                       <span>Remove</span>
                     </button>
                   </div>
-                  <div class="form-grid form-grid--parcel">
+                  <div class="form-grid form-grid--parcel form-grid--product-details">
                     <label class="form-field">
                       <span>Product Name</span>
                       <input
@@ -364,6 +364,74 @@
                       }
                     </label>
                     <label class="form-field">
+                      <span>Product Quantity</span>
+                      <input
+                        type="text"
+                        formControlName="productQuantity"
+                        placeholder="e.g. 2 cans"
+                        required
+                        [attr.aria-invalid]="product.controls.productQuantity.touched && product.controls.productQuantity.invalid"
+                      />
+                      @if (product.controls.productQuantity.touched && product.controls.productQuantity.hasError('required')) {
+                        <span class="form-field__error">Enter the product quantity.</span>
+                      } @else if (product.controls.productQuantity.touched && product.controls.productQuantity.hasError('pattern')) {
+                        <span class="form-field__error">Enter a quantity containing at least one non-space character.</span>
+                      }
+                    </label>
+                    <label class="form-field">
+                      <span>Product Type</span>
+                      <select formControlName="productType" required>
+                        <option value="">Select product type</option>
+                        @for (type of productTypes; track type) {
+                          <option [value]="type">{{ type }}</option>
+                        }
+                      </select>
+                      @if (product.controls.productType.touched && product.controls.productType.hasError('required')) {
+                        <span class="form-field__error">Select a product type.</span>
+                      }
+                    </label>
+                    <label class="form-field">
+                      <span>Packaging Type</span>
+                      <select formControlName="packagingType" required>
+                        <option value="">Select packaging type</option>
+                        @for (type of packagingTypes; track type) {
+                          <option [value]="type">{{ type }}</option>
+                        }
+                      </select>
+                      @if (product.controls.packagingType.touched && product.controls.packagingType.hasError('required')) {
+                        <span class="form-field__error">Select a packaging type.</span>
+                      }
+                    </label>
+                    <label class="form-field">
+                      <span>Number of Packages</span>
+                      <input
+                        type="number"
+                        formControlName="packageCount"
+                        min="1"
+                        step="1"
+                        required
+                        [attr.aria-invalid]="product.controls.packageCount.touched && product.controls.packageCount.invalid"
+                      />
+                      @if (product.controls.packageCount.touched && product.controls.packageCount.hasError('required')) {
+                        <span class="form-field__error">Enter the number of packages.</span>
+                      } @else if (product.controls.packageCount.touched && (product.controls.packageCount.hasError('min') || product.controls.packageCount.hasError('pattern'))) {
+                        <span class="form-field__error">Package count must be a positive whole number.</span>
+                      }
+                    </label>
+                    <label class="form-field">
+                      <span>Weight <small>(Optional)</small></span>
+                      <input
+                        type="number"
+                        formControlName="weight"
+                        min="0.001"
+                        step="any"
+                        placeholder="Enter weight"
+                      />
+                      @if (product.controls.weight.touched && product.controls.weight.hasError('min')) {
+                        <span class="form-field__error">Weight must be greater than zero.</span>
+                      }
+                    </label>
+                    <label class="form-field">
                       <span>Sample Invoice</span>
                       <select formControlName="sampleInvoice" required>
                         <option value="Yes">Yes</option>
@@ -385,6 +453,45 @@
                 <span>Add Product</span>
               </button>
             </div>
+            <section class="product-summary" aria-labelledby="product-summary-heading">
+              <div class="product-summary__heading">
+                <h3 id="product-summary-heading">Product Summary</h3>
+                <span>{{ products.length }} {{ products.length === 1 ? 'product' : 'products' }}</span>
+              </div>
+              <div class="product-summary__table-wrap">
+                <table class="product-summary__table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Product</th>
+                      <th scope="col">Quantity</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Packaging</th>
+                      <th scope="col">Packages</th>
+                      <th scope="col">Weight</th>
+                      <th scope="col">Quality</th>
+                      <th scope="col">Sample Invoice</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (product of products.controls; track product; let i = $index) {
+                      <tr>
+                        <th scope="row">Product {{ i + 1 }} · {{ product.controls.productName.value || 'Unnamed' }}</th>
+                        <td>{{ product.controls.productQuantity.value ?? '—' }}</td>
+                        <td>{{ product.controls.productType.value || '—' }}</td>
+                        <td>{{ product.controls.packagingType.value || '—' }}</td>
+                        <td>{{ product.controls.packageCount.value ?? '—' }}</td>
+                        <td>{{ product.controls.weight.value ?? '—' }}</td>
+                        <td>{{ product.controls.quality.value || '—' }}</td>
+                        <td>{{ product.controls.sampleInvoice.value }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <p class="label-specification">
+              Label stock: Chromo · 100 × 150 mm · 1-inch core · 500 labels per roll
+            </p>
           </section>
 
           <section class="form-section form-section--courier" aria-labelledby="courier-heading">
@@ -406,6 +513,48 @@
                 <span class="form-field__error">{{ parcelForm.controls.parcelCompanyName.getError('server') }}</span>
               }
             </label>
+            <label class="form-field">
+              <span>Courier Zone</span>
+              <input
+                type="text"
+                formControlName="courierZone"
+                list="courier-zone-options"
+                placeholder="Enter the courier zone"
+                required
+                [attr.aria-invalid]="parcelForm.controls.courierZone.touched && parcelForm.controls.courierZone.invalid"
+                aria-describedby="courier-zone-help"
+              />
+              <datalist id="courier-zone-options">
+                @for (zone of courierZoneOptions; track zone) {
+                  <option [value]="zone"></option>
+                }
+              </datalist>
+              @if (courierZoneOptions.length === 0) {
+                <small class="courier-zone-help" id="courier-zone-help">
+                  No zones are configured for this courier. Enter the zone manually.
+                </small>
+              } @else {
+                <small class="courier-zone-help" id="courier-zone-help">
+                  Choose a listed zone or enter another zone manually.
+                </small>
+              }
+              @if (parcelForm.controls.courierZone.touched && parcelForm.controls.courierZone.hasError('required')) {
+                <span class="form-field__error">Enter the courier zone.</span>
+              }
+            </label>
+            <section class="parcel-summary" aria-labelledby="parcel-summary-heading">
+              <h3 id="parcel-summary-heading">Parcel Summary</h3>
+              <dl>
+                <div>
+                  <dt>Courier Company</dt>
+                  <dd>{{ parcelForm.controls.parcelCompanyName.value || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Courier Zone</dt>
+                  <dd>{{ parcelForm.controls.courierZone.value || '—' }}</dd>
+                </div>
+              </dl>
+            </section>
           </section>
 
           @if (saveMessage) {
@@ -451,7 +600,7 @@
                   <path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7v-7Z" />
                   <path d="M17 11h.01" />
                 </svg>
-                <span>Print Parcel</span>
+                <span>Print Label</span>
               </button>
             }
           </div>
@@ -459,43 +608,62 @@
       </section>
 
       @if (savedParcel; as parcel) {
-        <section class="print-label" aria-label="Saved parcel address label">
-          <section class="print-label__receiver">
-            <p class="print-address__parcel-number">
-              Parcel Number: <strong>{{ parcel.parcelNumber }}</strong>
-            </p>
-            <h2>TO</h2>
-            <p class="print-address__attention">
-              ATTN: <strong>{{ parcel.clientName }}</strong>
-            </p>
-            @if (parcel.receiverAddress.flatNoDoorNo) {
-              <p class="print-address__line">{{ parcel.receiverAddress.flatNoDoorNo }}</p>
-            }
-            <p class="print-address__line">{{ parcel.receiverAddress.addressLine1 }}</p>
-            @if (parcel.receiverAddress.addressLine2) {
-              <p class="print-address__line">{{ parcel.receiverAddress.addressLine2 }}</p>
-            }
-            @if (parcel.receiverAddress.city || parcel.receiverAddress.district || parcel.receiverAddress.state || parcel.receiverAddress.pinCode) {
-              <p class="print-address__line">
-                {{ parcel.receiverAddress.city }}{{ parcel.receiverAddress.city && parcel.receiverAddress.district ? ', ' : '' }}{{ parcel.receiverAddress.district }}{{ (parcel.receiverAddress.city || parcel.receiverAddress.district) && parcel.receiverAddress.state ? ', ' : '' }}{{ parcel.receiverAddress.state }}{{ parcel.receiverAddress.pinCode ? ' – ' + parcel.receiverAddress.pinCode : '' }}
+        <section
+          class="print-label print-label--shipping"
+          aria-label="Saved parcel shipping label"
+        >
+          <div class="shipping-label__addresses">
+            <header class="print-label__sender">
+              <img
+                class="print-label__logo"
+                src="/aroora-logo.png"
+                alt="Aroora company logo"
+              />
+              <div class="print-label__company">
+                <p class="print-label__sender-title">FROM</p>
+                <p class="shipping-label__sender-address">{{ parcel.senderAddress }}</p>
+                <p>Ph: {{ parcel.senderMobileNumber }}</p>
+              </div>
+            </header>
+            <section class="print-label__receiver">
+              <p class="print-address__parcel-number">
+                Parcel Number: <strong>{{ parcel.parcelNumber }}</strong>
               </p>
+              <h2>TO</h2>
+              <p class="print-address__attention">
+                <strong>{{ parcel.clientName }}</strong>
+              </p>
+              @if (parcel.receiverAddress.flatNoDoorNo) {
+                <p class="print-address__line">{{ parcel.receiverAddress.flatNoDoorNo }}</p>
+              }
+              <p class="print-address__line">{{ parcel.receiverAddress.addressLine1 }}</p>
+              @if (parcel.receiverAddress.addressLine2) {
+                <p class="print-address__line">{{ parcel.receiverAddress.addressLine2 }}</p>
+              }
+              @if (parcel.receiverAddress.city || parcel.receiverAddress.district || parcel.receiverAddress.state || parcel.receiverAddress.pinCode) {
+                <p class="print-address__line">
+                  {{ parcel.receiverAddress.city }}{{ parcel.receiverAddress.city && parcel.receiverAddress.district ? ', ' : '' }}{{ parcel.receiverAddress.district }}{{ (parcel.receiverAddress.city || parcel.receiverAddress.district) && parcel.receiverAddress.state ? ', ' : '' }}{{ parcel.receiverAddress.state }}{{ parcel.receiverAddress.pinCode ? ' – ' + parcel.receiverAddress.pinCode : '' }}
+                </p>
+              }
+              <p class="print-address__phone">Ph: {{ parcel.mobileNumber }}</p>
+            </section>
+          </div>
+          <section class="shipping-label__products" aria-label="Product details">
+            <p class="shipping-label__courier">
+              Courier: {{ parcel.parcelCompanyName }} · Zone: {{ parcel.courierZone }}
+            </p>
+            <h2>PRODUCT DETAILS</h2>
+            @for (product of parcel.products; track $index) {
+              <div class="shipping-label__product">
+                <strong>{{ product.productName }}</strong>
+                <span>Quantity: {{ product.productQuantity }}</span>
+                <span>{{ product.packagingType }} · {{ product.packageCount }} {{ product.packageCount === 1 ? 'package' : 'packages' }}</span>
+                @if (product.weight !== null) {
+                  <span>Weight: {{ product.weight }}</span>
+                }
+              </div>
             }
-            <p class="print-address__phone">Ph: {{ parcel.mobileNumber }}</p>
           </section>
-          <header class="print-label__sender">
-            <img
-              class="print-label__logo"
-              src="/aroora-logo.png"
-              alt="Aroora company logo"
-            />
-            <div class="print-label__company">
-              <p class="print-label__sender-title">FROM – SENDER DETAILS</p>
-              <h1>AROORA BIOTECH PVT LTD</h1>
-              <p>No 61/2A, Attur Main Road, Rasipuram,</p>
-              <p>Namakkal - 637406, Tamil Nadu, India.</p>
-              <p>Phone no: {{ parcel.senderMobileNumber }}.</p>
-            </div>
-          </header>
         </section>
       }
     </main>

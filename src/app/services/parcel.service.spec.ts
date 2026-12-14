@@ -152,7 +152,16 @@ const createRequest: CreateParcelRequest = {
   parcelCompanyName: 'Professional Couriers',
   parcelDate: '2026-12-11',
   products: [
-    { productName: 'Zebrafish', quality: 'A', sampleInvoice: 'Yes' as const },
+    {
+      productName: 'Zebrafish',
+      quality: 'A',
+      sampleInvoice: 'Yes' as const,
+      productQuantity: '2',
+      productType: 'Liquid' as const,
+      packagingType: 'Bottle' as const,
+      numberOfPackages: 3,
+      weight: '1.5',
+    },
   ],
 };
 
@@ -173,7 +182,16 @@ const apiParcel = {
   parcelCompanyName: 'Professional Couriers',
   parcelDate: '2026-12-11',
   products: [
-    { productName: 'Zebrafish', quality: 'A', sampleInvoice: 'Yes' as const },
+    {
+      productName: 'Zebrafish',
+      quality: 'A',
+      sampleInvoice: 'Yes' as const,
+      productQuantity: '2',
+      productType: 'Liquid' as const,
+      packagingType: 'Bottle' as const,
+      numberOfPackages: 3,
+      weight: '1.5',
+    },
   ],
 };
 

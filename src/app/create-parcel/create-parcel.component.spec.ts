@@ -65,12 +65,38 @@ describe('CreateParcelComponent API integration', () => {
     setField('productName', 'Zebrafish');
     setField('quality', 'A');
     setField('sampleInvoice', 'Yes');
+    setField('productQuantity', '2 cans');
+    setField('productType', 'Liquid');
+    setField('packagingType', 'Bottle');
+    setField('packageCount', '3');
+    setField('weight', '1.5');
     element.querySelector<HTMLButtonElement>('.form-actions--add button')?.click();
     fixture.detectChanges();
     setField('productName', 'Algal Sample', 1);
     setField('quality', 'B', 1);
     setField('sampleInvoice', 'No', 1);
+    setField('productQuantity', '5 g', 1);
+    setField('productType', 'Powder', 1);
+    setField('packagingType', 'Pouch', 1);
+    setField('packageCount', '2', 1);
     setField('parcelCompanyName', 'Professional Couriers');
+    setField('courierZone', 'South Tamil Nadu');
+
+    expect(element.querySelector('.product-summary')?.textContent).toContain(
+      'Bottle',
+    );
+    expect(element.querySelector('.product-summary')?.textContent).toContain(
+      'Pouch',
+    );
+    expect(element.querySelector('.product-summary')?.textContent).toContain(
+      'Powder',
+    );
+    expect(element.querySelector('.product-summary')?.textContent).toContain(
+      '3',
+    );
+    expect(element.querySelector('.product-summary')?.textContent).toContain(
+      '5 g',
+    );
 
     element
       .querySelector<HTMLButtonElement>('.form-actions--save button[type="submit"]')
@@ -95,8 +121,25 @@ describe('CreateParcelComponent API integration', () => {
       parcelCompanyName: 'Professional Couriers',
       parcelDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       products: [
-        { productName: 'Zebrafish', quality: 'A', sampleInvoice: 'Yes' },
-        { productName: 'Algal Sample', quality: 'B', sampleInvoice: 'No' },
+        {
+          productName: 'Zebrafish',
+          quality: 'A',
+          sampleInvoice: 'Yes',
+          productQuantity: '2 cans',
+          productType: 'Liquid',
+          packagingType: 'Bottle',
+          numberOfPackages: 3,
+          weight: '1.5',
+        },
+        {
+          productName: 'Algal Sample',
+          quality: 'B',
+          sampleInvoice: 'No',
+          productQuantity: '5 g',
+          productType: 'Powder',
+          packagingType: 'Pouch',
+          numberOfPackages: 2,
+        },
       ],
     });
     expect(Object.keys(request.request.body).sort()).toEqual(
@@ -117,6 +160,8 @@ describe('CreateParcelComponent API integration', () => {
         'products',
       ].sort(),
     );
+    expect(request.request.body).not.toHaveProperty('courierZone');
+    expect(request.request.body.products[0]).not.toHaveProperty('remarks');
     expect(
       element.querySelector<HTMLButtonElement>(
         '.form-actions--save button[type="submit"]',
@@ -132,6 +177,33 @@ describe('CreateParcelComponent API integration', () => {
       title: 'Parcel Created',
       message: expect.stringContaining('PCL-2026-042'),
     });
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      'AROORA BIOTECH PRIVATE LIMITED',
+    );
+    expect(
+      element.querySelector('.print-label--shipping .print-label__receiver')
+        ?.textContent,
+    ).not.toContain('ATTN:');
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      'Zebrafish',
+    );
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      'Quantity: 2 cans',
+    );
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      'Bottle · 3 packages',
+    );
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      'Zone: South Tamil Nadu',
+    );
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      'Algal Sample',
+    );
+    expect(element.querySelector('.print-label--shipping .print-label__logo')).not.toBeNull();
+    expect(element.textContent).toContain('Chromo · 100 × 150 mm');
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    element.querySelector<HTMLButtonElement>('.print-button--label')?.click();
+    expect(print).toHaveBeenCalledOnce();
     expect(
       element.querySelector<HTMLButtonElement>(
         '.form-actions--save button[type="submit"]',
@@ -146,10 +218,21 @@ describe('CreateParcelComponent API integration', () => {
     fixture.detectChanges();
     http.expectNone(PARCELS_API_URL);
     expect(notifications.notifications().at(-1)?.message).toBe(
-      'Please fill all required fields.',
+      'Enter the client name.',
     );
 
     fillRequiredFields();
+    setField('packageCount', '1.5');
+    element
+      .querySelector<HTMLButtonElement>('.form-actions--save button[type="submit"]')
+      ?.click();
+    fixture.detectChanges();
+    http.expectNone(PARCELS_API_URL);
+    expect(element.textContent).toContain(
+      'Package count must be a positive whole number.',
+    );
+
+    setField('packageCount', '1');
     element
       .querySelector<HTMLButtonElement>('.form-actions--save button[type="submit"]')
       ?.click();
@@ -172,6 +255,62 @@ describe('CreateParcelComponent API integration', () => {
     ).toBe(false);
   });
 
+  it('adds and removes products while keeping the summary in sync', () => {
+    setField('productName', 'First Sample');
+    element.querySelector<HTMLButtonElement>('.form-actions--add button')?.click();
+    fixture.detectChanges();
+    setField('productName', 'Second Sample', 1);
+    setField('packagingType', 'Can', 1);
+
+    expect(element.querySelectorAll('.product-entry')).toHaveLength(2);
+    expect(element.querySelector('.product-summary')?.textContent).toContain(
+      'Second Sample',
+    );
+    expect(element.querySelector('.product-summary')?.textContent).toContain(
+      'Can',
+    );
+
+    element
+      .querySelectorAll<HTMLButtonElement>('.product-entry__remove')[1]
+      ?.click();
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('.product-entry')).toHaveLength(1);
+    expect(element.querySelector('.product-summary')?.textContent).not.toContain(
+      'Second Sample',
+    );
+    expect(element.querySelector('.product-summary__heading')?.textContent).toContain(
+      '1 product',
+    );
+  });
+
+  it('uses a manual courier zone and resets it when the courier changes', () => {
+    setField('parcelCompanyName', 'Courier North');
+    setField('courierZone', 'Zone Alpha');
+
+    expect(element.querySelector('.parcel-summary')?.textContent).toContain(
+      'Courier North',
+    );
+    expect(element.querySelector('.parcel-summary')?.textContent).toContain(
+      'Zone Alpha',
+    );
+    expect(
+      element.querySelectorAll('#courier-zone-options option'),
+    ).toHaveLength(0);
+    expect(element.textContent).toContain(
+      'No zones are configured for this courier. Enter the zone manually.',
+    );
+
+    setField('parcelCompanyName', 'Courier South');
+    expect(
+      element.querySelector<HTMLInputElement>('[formControlName="courierZone"]')
+        ?.value,
+    ).toBe('');
+    expect(element.querySelector('.parcel-summary')?.textContent).not.toContain(
+      'Zone Alpha',
+    );
+  });
+
   function fillRequiredFields(): void {
     setField('clientName', 'Test Client');
     setField('mobileNumber', '9876543211');
@@ -183,7 +322,11 @@ describe('CreateParcelComponent API integration', () => {
     setField('state', 'Tamil Nadu');
     setField('productName', 'Zebrafish');
     setField('quality', 'A');
+    setField('productQuantity', '2');
+    setField('productType', 'Solid');
+    setField('packagingType', 'Box');
     setField('parcelCompanyName', 'Professional Couriers');
+    setField('courierZone', 'Central Tamil Nadu');
   }
 
   function setField(name: string, value: string, index = 0): void {

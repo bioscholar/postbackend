@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import {
+  AbstractControl,
   FormArray,
   FormBuilder,
   FormControl,
@@ -20,7 +21,9 @@ import {
 import { handleParcelApiError } from '../services/parcel-api-error';
 import {
   CreateParcelRequest,
-  ParcelProduct,
+  ParcelPackagingType,
+  ParcelProductRequest,
+  ParcelProductType,
   ParcelService,
 } from '../services/parcel.service';
 import {
@@ -33,17 +36,49 @@ type ProductForm = FormGroup<{
   productName: FormControl<string>;
   quality: FormControl<string>;
   sampleInvoice: FormControl<SampleInvoice>;
+  productQuantity: FormControl<string>;
+  productType: FormControl<ParcelProductType | null>;
+  packagingType: FormControl<ParcelPackagingType | null>;
+  packageCount: FormControl<number | null>;
+  weight: FormControl<number | null>;
 }>;
+
+type ProductFormValue = ReturnType<ProductForm['getRawValue']>;
+type CompleteProductFormValue = ProductFormValue & {
+  productQuantity: string;
+  productType: ParcelProductType;
+  packagingType: ParcelPackagingType;
+  packageCount: number;
+};
 
 const DEFAULT_SENDER_ADDRESS =
   'AROORA BIOTECH PRIVATE LIMITED\n\n61/2A, Attur Main Road,\nNamagiripettai, Rasipuram,\nTamil Nadu – 637406.';
 
+const REQUIRED_TEXT_VALIDATORS = [Validators.required, Validators.pattern(/\S/)];
+
+const COURIER_ZONES_BY_COMPANY: Readonly<Record<string, readonly string[]>> = {};
+
+interface ParcelLabelProduct {
+  productName: string;
+  quality: string;
+  sampleInvoice: SampleInvoice;
+  productQuantity: string;
+  productType: ParcelProductType;
+  packagingType: ParcelPackagingType;
+  packageCount: number;
+  weight: number | null;
+}
+
 interface SavedParcelLabel {
   parcelNumber: string;
+  parcelCompanyName: string;
+  courierZone: string;
+  senderAddress: string;
   clientName: string;
   mobileNumber: string;
   senderMobileNumber: string;
   receiverAddress: ReceiverAddress;
+  products: ParcelLabelProduct[];
 }
 
 @Component({
@@ -64,22 +99,36 @@ export class CreateParcelComponent {
   protected saveMessage = '';
   protected saveMessageType: 'success' | 'error' | null = null;
   protected readonly saving = signal(false);
+  protected readonly productTypes: ParcelProductType[] = [
+    'Liquid',
+    'Solid',
+    'Powder',
+    'Other',
+  ];
+  protected readonly packagingTypes: ParcelPackagingType[] = [
+    'Box',
+    'Carton',
+    'Can',
+    'Bottle',
+    'Pouch',
+    'Other',
+  ];
 
   protected readonly parcelForm = this.formBuilder.nonNullable.group({
-    senderAddress: [DEFAULT_SENDER_ADDRESS, Validators.required],
+    senderAddress: [DEFAULT_SENDER_ADDRESS, REQUIRED_TEXT_VALIDATORS],
     senderMobileNumber: [
       DEFAULT_SENDER_MOBILE_NUMBER,
       [Validators.required, Validators.pattern(/^[6-9]\d{9}$/)],
     ],
-    clientName: ['', Validators.required],
+    clientName: ['', REQUIRED_TEXT_VALIDATORS],
     mobileNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
     receiverAddress: this.formBuilder.nonNullable.group({
-      flatNoDoorNo: ['', Validators.required],
-      addressLine1: ['', Validators.required],
+      flatNoDoorNo: ['', REQUIRED_TEXT_VALIDATORS],
+      addressLine1: ['', REQUIRED_TEXT_VALIDATORS],
       addressLine2: '',
-      city: ['', Validators.required],
-      district: ['', Validators.required],
-      state: ['', Validators.required],
+      city: ['', REQUIRED_TEXT_VALIDATORS],
+      district: ['', REQUIRED_TEXT_VALIDATORS],
+      state: ['', REQUIRED_TEXT_VALIDATORS],
       pinCode: [
         '',
         [Validators.required, Validators.pattern(/^\d{6}$/)],
@@ -89,7 +138,8 @@ export class CreateParcelComponent {
       [this.createProductForm()],
       Validators.required,
     ),
-    parcelCompanyName: ['', Validators.required],
+    parcelCompanyName: ['', REQUIRED_TEXT_VALIDATORS],
+    courierZone: ['', REQUIRED_TEXT_VALIDATORS],
   });
 
   constructor() {
@@ -100,6 +150,18 @@ export class CreateParcelComponent {
         this.saveMessage = '';
         this.saveMessageType = null;
       });
+    this.parcelForm.controls.parcelCompanyName.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.parcelForm.controls.courierZone.setValue('');
+      });
+  }
+
+  protected get courierZoneOptions(): readonly string[] {
+    const company = normalizeCourierCompany(
+      this.parcelForm.controls.parcelCompanyName.value,
+    );
+    return COURIER_ZONES_BY_COMPANY[company] ?? [];
   }
 
   protected get products(): FormArray<ProductForm> {
@@ -141,10 +203,21 @@ export class CreateParcelComponent {
 
     const formValue = this.parcelForm.getRawValue();
     const receiverAddress: ReceiverAddress = formValue.receiverAddress;
-    const products: ParcelProduct[] = formValue.products.map((product) => ({
+    const completeProducts = formValue.products.filter(isCompleteProduct);
+    if (completeProducts.length !== formValue.products.length) {
+      this.showValidationError();
+      return;
+    }
+
+    const products: ParcelProductRequest[] = completeProducts.map((product) => ({
       productName: product.productName.trim(),
       quality: product.quality.trim(),
       sampleInvoice: product.sampleInvoice,
+      productQuantity: product.productQuantity.trim(),
+      productType: product.productType,
+      packagingType: product.packagingType,
+      numberOfPackages: product.packageCount,
+      ...(product.weight === null ? {} : { weight: String(product.weight) }),
     }));
     const request: CreateParcelRequest = {
       companyAddress: formValue.senderAddress.trim(),
@@ -168,10 +241,23 @@ export class CreateParcelComponent {
         this.saving.set(false);
         this.savedParcel = {
           parcelNumber: created.parcelNumber,
+          parcelCompanyName: formValue.parcelCompanyName.trim(),
+          courierZone: formValue.courierZone.trim(),
+          senderAddress: formValue.senderAddress.trim(),
           clientName: formValue.clientName,
           mobileNumber: formValue.mobileNumber,
           senderMobileNumber: formValue.senderMobileNumber,
           receiverAddress,
+          products: completeProducts.map((product) => ({
+            productName: product.productName.trim(),
+            quality: product.quality.trim(),
+            sampleInvoice: product.sampleInvoice,
+            productQuantity: product.productQuantity.trim(),
+            productType: product.productType,
+            packagingType: product.packagingType,
+            packageCount: product.packageCount,
+            weight: product.weight,
+          })),
         };
         const baseMessage =
           created.message && created.message.includes(created.parcelNumber)
@@ -238,6 +324,7 @@ export class CreateParcelComponent {
           pinCode: '',
         },
         parcelCompanyName: '',
+        courierZone: '',
       },
       { emitEvent: false },
     );
@@ -254,12 +341,27 @@ export class CreateParcelComponent {
 
   private createProductForm(): ProductForm {
     return this.formBuilder.nonNullable.group({
-      productName: ['', Validators.required],
-      quality: ['', Validators.required],
+      productName: ['', REQUIRED_TEXT_VALIDATORS],
+      quality: ['', REQUIRED_TEXT_VALIDATORS],
       sampleInvoice: this.formBuilder.nonNullable.control<SampleInvoice>(
         'No',
         Validators.required,
       ),
+      productQuantity: ['', REQUIRED_TEXT_VALIDATORS],
+      productType: this.formBuilder.control<ParcelProductType | null>(
+        null,
+        Validators.required,
+      ),
+      packagingType: this.formBuilder.control<ParcelPackagingType | null>(
+        null,
+        Validators.required,
+      ),
+      packageCount: this.formBuilder.control<number | null>(1, [
+        Validators.required,
+        Validators.min(1),
+        Validators.pattern(/^[1-9]\d*$/),
+      ]),
+      weight: this.formBuilder.control<number | null>(null, Validators.min(0.001)),
     });
   }
 
@@ -272,27 +374,111 @@ export class CreateParcelComponent {
   }
 
   private showValidationError(): void {
-    const receiverMobile = this.parcelForm.controls.mobileNumber;
-    const senderMobile = this.parcelForm.controls.senderMobileNumber;
-    const pinCode = this.parcelForm.controls.receiverAddress.controls.pinCode;
-
-    if (
-      (receiverMobile.value.length > 0 && receiverMobile.hasError('pattern')) ||
-      (senderMobile.value.length > 0 && senderMobile.hasError('pattern'))
-    ) {
-      this.saveMessage = 'Invalid mobile number.';
-      this.notifications.error('Invalid Mobile Number', this.saveMessage);
-    } else if (pinCode.value.length > 0 && pinCode.hasError('pattern')) {
-      this.saveMessage = 'Invalid PIN code.';
-      this.notifications.error('Invalid PIN Code', this.saveMessage);
-    } else if (this.products.length === 0) {
-      this.saveMessage = 'Please add at least one product.';
-      this.notifications.error('Product Required', this.saveMessage);
-    } else {
-      this.saveMessage = 'Please fill all required fields.';
-      this.notifications.error('Parcel Details Required', this.saveMessage);
-    }
-
+    this.saveMessage = this.firstInvalidFieldMessage();
+    this.notifications.error('Invalid Parcel Details', this.saveMessage);
     this.saveMessageType = 'error';
   }
+
+  private firstInvalidFieldMessage(): string {
+    if (this.products.length === 0) {
+      return 'Please add at least one product.';
+    }
+
+    const controls: Array<{ control: AbstractControl; message: string }> = [
+      { control: this.parcelForm.controls.senderAddress, message: 'Enter the sender address.' },
+      { control: this.parcelForm.controls.senderMobileNumber, message: 'Enter a valid 10-digit company mobile number.' },
+      { control: this.parcelForm.controls.clientName, message: 'Enter the client name.' },
+      { control: this.parcelForm.controls.mobileNumber, message: 'Enter a valid 10-digit receiver mobile number.' },
+      {
+        control: this.parcelForm.controls.receiverAddress.controls.flatNoDoorNo,
+        message: 'Enter the flat or door number.',
+      },
+      {
+        control: this.parcelForm.controls.receiverAddress.controls.addressLine1,
+        message: 'Enter address line 1.',
+      },
+      {
+        control: this.parcelForm.controls.receiverAddress.controls.city,
+        message: 'Enter the city.',
+      },
+      {
+        control: this.parcelForm.controls.receiverAddress.controls.district,
+        message: 'Enter the district.',
+      },
+      {
+        control: this.parcelForm.controls.receiverAddress.controls.state,
+        message: 'Enter the state.',
+      },
+      {
+        control: this.parcelForm.controls.receiverAddress.controls.pinCode,
+        message: 'Enter a valid 6-digit PIN code.',
+      },
+    ];
+
+    this.products.controls.forEach((product, index) => {
+      controls.push(
+        {
+          control: product.controls.productName,
+          message: `Enter the name for Product ${index + 1}.`,
+        },
+        {
+          control: product.controls.quality,
+          message: `Enter the quality for Product ${index + 1}.`,
+        },
+        {
+          control: product.controls.productQuantity,
+          message: `Enter a quantity for Product ${index + 1}.`,
+        },
+        {
+          control: product.controls.productType,
+          message: `Select a type for Product ${index + 1}.`,
+        },
+        {
+          control: product.controls.packagingType,
+          message: `Select packaging for Product ${index + 1}.`,
+        },
+        {
+          control: product.controls.packageCount,
+          message: `Enter a positive whole package count for Product ${index + 1}.`,
+        },
+        {
+          control: product.controls.weight,
+          message: `Enter a weight greater than zero for Product ${index + 1}, or leave it blank.`,
+        },
+      );
+    });
+
+    controls.push(
+      {
+        control: this.parcelForm.controls.parcelCompanyName,
+        message: 'Enter the parcel company name.',
+      },
+      {
+        control: this.parcelForm.controls.courierZone,
+        message: 'Enter the courier zone.',
+      },
+    );
+
+    return (
+      controls.find(({ control }) => control.invalid)?.message ??
+      'Please review the highlighted fields.'
+    );
+  }
+}
+
+function isCompleteProduct(
+  product: ProductFormValue,
+): product is CompleteProductFormValue {
+  return (
+    product.productQuantity.trim().length > 0 &&
+    product.productType !== null &&
+    product.packagingType !== null &&
+    product.packageCount !== null &&
+    Number.isInteger(product.packageCount) &&
+    product.packageCount > 0
+  );
+}
+
+function normalizeCourierCompany(companyName: string): string {
+  return companyName.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
 }

@@ -5,11 +5,35 @@ import { API_BASE_URL } from '../auth/auth.service';
 import { ApiMutationResult, extractSuccessMessage } from './api-response';
 
 export type SampleInvoice = 'Yes' | 'No';
+export type ParcelProductType = 'Liquid' | 'Solid' | 'Powder' | 'Other';
+export type ParcelPackagingType =
+  | 'Box'
+  | 'Carton'
+  | 'Can'
+  | 'Bottle'
+  | 'Pouch'
+  | 'Other';
 
 export interface ParcelProduct {
   productName: string;
   quality: string;
   sampleInvoice: SampleInvoice;
+  productQuantity?: string;
+  productType?: ParcelProductType;
+  packagingType?: ParcelPackagingType;
+  numberOfPackages?: number;
+  weight?: string;
+}
+
+export interface ParcelProductRequest {
+  productName: string;
+  quality: string;
+  sampleInvoice: SampleInvoice;
+  productQuantity: string;
+  productType: ParcelProductType;
+  packagingType: ParcelPackagingType;
+  numberOfPackages: number;
+  weight?: string;
 }
 
 export interface ParcelRequest {
@@ -29,7 +53,9 @@ export interface ParcelRequest {
   products: ParcelProduct[];
 }
 
-export type CreateParcelRequest = ParcelRequest;
+export type CreateParcelRequest = Omit<ParcelRequest, 'products'> & {
+  products: ParcelProductRequest[];
+};
 export type UpdateParcelRequest = ParcelRequest;
 
 export interface CreatedParcelResponse {
@@ -249,16 +275,90 @@ function parseProducts(value: unknown): ParcelProduct[] | null {
     const productName = readString(item, 'productName');
     const quality = readString(item, 'quality');
     const sampleInvoice = item['sampleInvoice'];
+    const productQuantity = readOptionalString(item, 'productQuantity');
+    const productType = readOptionalChoice(
+      item,
+      'productType',
+      isParcelProductType,
+    );
+    const packagingType = readOptionalChoice(
+      item,
+      'packagingType',
+      isParcelPackagingType,
+    );
+    const numberOfPackages = item['numberOfPackages'];
+    const weight = readOptionalString(item, 'weight');
     if (
       productName === null ||
       quality === null ||
-      (sampleInvoice !== 'Yes' && sampleInvoice !== 'No')
+      (sampleInvoice !== 'Yes' && sampleInvoice !== 'No') ||
+      productQuantity === null ||
+      productType === null ||
+      packagingType === null ||
+      (numberOfPackages !== undefined &&
+        numberOfPackages !== null &&
+        (typeof numberOfPackages !== 'number' ||
+          !Number.isInteger(numberOfPackages) ||
+          numberOfPackages < 1)) ||
+      weight === null
     ) {
       return null;
     }
-    products.push({ productName, quality, sampleInvoice });
+    products.push({
+      productName,
+      quality,
+      sampleInvoice,
+      ...(productQuantity === undefined ? {} : { productQuantity }),
+      ...(productType === undefined ? {} : { productType }),
+      ...(packagingType === undefined ? {} : { packagingType }),
+      ...(typeof numberOfPackages === 'number' ? { numberOfPackages } : {}),
+      ...(weight === undefined ? {} : { weight }),
+    });
   }
   return products;
+}
+
+function readOptionalString(
+  record: Record<string, unknown>,
+  key: string,
+): string | undefined | null {
+  const value = record[key];
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  return typeof value === 'string' ? value : null;
+}
+
+function readOptionalChoice<T extends string>(
+  record: Record<string, unknown>,
+  key: string,
+  isChoice: (value: unknown) => value is T,
+): T | undefined | null {
+  const value = record[key];
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  return isChoice(value) ? value : null;
+}
+
+function isParcelProductType(value: unknown): value is ParcelProductType {
+  return (
+    value === 'Liquid' ||
+    value === 'Solid' ||
+    value === 'Powder' ||
+    value === 'Other'
+  );
+}
+
+function isParcelPackagingType(value: unknown): value is ParcelPackagingType {
+  return (
+    value === 'Box' ||
+    value === 'Carton' ||
+    value === 'Can' ||
+    value === 'Bottle' ||
+    value === 'Pouch' ||
+    value === 'Other'
+  );
 }
 
 function readIdentifier(

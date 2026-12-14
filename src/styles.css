@@ -411,6 +411,130 @@ button {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.form-grid--parcel.form-grid--product-details {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.product-summary {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-card);
+}
+
+.product-summary__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.product-summary__heading h3 {
+  margin: 0;
+  color: var(--ink-900);
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+
+.product-summary__heading span {
+  color: var(--ink-500);
+  font-size: 0.78rem;
+}
+
+.product-summary__table-wrap {
+  overflow-x: auto;
+}
+
+.product-summary__table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+  color: var(--ink-700);
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+.product-summary__table th,
+.product-summary__table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.product-summary__table thead th {
+  color: var(--ink-500);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.product-summary__table tbody th {
+  color: var(--ink-900);
+  font-weight: 650;
+}
+
+.product-summary__table tbody tr:last-child th,
+.product-summary__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.label-specification {
+  margin: 14px 0 0;
+  color: var(--ink-500);
+  font-size: 0.78rem;
+}
+
+.courier-zone-help {
+  color: var(--ink-500);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.parcel-summary {
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-subtle);
+}
+
+.parcel-summary h3 {
+  margin: 0 0 10px;
+  color: var(--ink-900);
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+
+.parcel-summary dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.parcel-summary dl div {
+  display: grid;
+  gap: 4px;
+}
+
+.parcel-summary dt {
+  color: var(--ink-500);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.parcel-summary dd {
+  margin: 0;
+  color: var(--ink-900);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
 .form-field {
   display: grid;
   min-width: 0;
@@ -565,6 +689,10 @@ button {
   .form-grid--parcel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .form-grid--parcel.form-grid--product-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
@@ -657,6 +785,18 @@ button {
   .form-grid--parcel {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .form-grid--parcel.form-grid--product-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-summary {
+    padding: 14px;
+  }
+
+  .parcel-summary dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ==========================================================================
@@ -667,6 +807,11 @@ button {
   @page {
     size: A4 landscape;
     margin: 8mm;
+  }
+
+  @page parcel-shipping-label {
+    size: 150mm 100mm;
+    margin: 0;
   }
 
   body,
@@ -710,6 +855,105 @@ button {
 
   .print-label * {
     visibility: visible !important;
+  }
+
+  .print-label--shipping {
+    page: parcel-shipping-label;
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 3mm;
+    width: 150mm;
+    height: 100mm;
+    padding: 5mm;
+    overflow: hidden;
+  }
+
+  .shipping-label__addresses {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5mm;
+    min-width: 0;
+  }
+
+  .print-label--shipping .print-label__sender {
+    grid-template-columns: 16mm minmax(0, 1fr);
+    align-items: start;
+    gap: 3mm;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .print-label--shipping .print-label__logo {
+    width: 16mm;
+    height: 16mm;
+  }
+
+  .shipping-label__sender-address {
+    white-space: pre-line;
+  }
+
+  .print-label--shipping .print-label__receiver {
+    min-width: 0;
+    max-width: none;
+  }
+
+  .print-label--shipping .print-label__receiver h2 {
+    margin-bottom: 1mm;
+  }
+
+  .print-label--shipping .print-address__parcel-number {
+    margin-bottom: 1mm;
+    font-size: 7pt;
+  }
+
+  .print-label--shipping .print-address__attention {
+    margin-bottom: 0.5mm;
+    font-size: 9pt;
+    line-height: 1.2;
+  }
+
+  .print-label--shipping .print-address__line,
+  .print-label--shipping .print-address__phone {
+    font-size: 8pt;
+    line-height: 1.2;
+  }
+
+  .print-label--shipping .print-label__sender-title {
+    margin-bottom: 0.5mm;
+  }
+
+  .print-label--shipping .print-label__company p:not(.print-label__sender-title) {
+    margin-top: 0.5mm;
+    font-size: 8pt;
+    line-height: 1.2;
+  }
+
+  .shipping-label__products {
+    min-width: 0;
+    padding-top: 2mm;
+    border-top: 0.3mm solid #222;
+  }
+
+  .shipping-label__courier {
+    margin: 0 0 1.5mm;
+    font-size: 7.5pt;
+    font-weight: 700;
+  }
+
+  .shipping-label__products h2 {
+    margin: 0 0 1.5mm;
+    font-size: 8pt;
+    letter-spacing: 0.04em;
+  }
+
+  .shipping-label__product {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+    gap: 1mm 3mm;
+    margin-top: 1mm;
+    font-size: 7.5pt;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   .print-label__receiver {
