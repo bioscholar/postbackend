@@ -805,12 +805,12 @@ button {
 
 @media print {
   @page {
-    size: A4 landscape;
-    margin: 8mm;
+    size: 100mm 150mm;
+    margin: 0;
   }
 
   @page parcel-shipping-label {
-    size: 150mm 100mm;
+    size: 100mm 150mm;
     margin: 0;
   }
 
@@ -849,7 +849,7 @@ button {
     border: 0;
     background: #fff;
     color: #000;
-    font-family: Arial, sans-serif;
+    font-family: 'Times New Roman', Times, serif;
     break-inside: avoid;
   }
 
@@ -859,20 +859,26 @@ button {
 
   .print-label--shipping {
     page: parcel-shipping-label;
-    display: grid !important;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 3mm;
-    width: 150mm;
-    height: 100mm;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2mm;
+    width: 100mm;
+    height: 150mm;
     padding: 5mm;
+    border: 0.4mm solid #111;
+    font-size: 11pt;
+    line-height: 1.2;
     overflow: hidden;
   }
 
   .shipping-label__addresses {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5mm;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2mm;
     min-width: 0;
+    padding-bottom: 1.5mm;
+    border-bottom: 0.3mm solid #222;
   }
 
   .print-label--shipping .print-label__sender {
@@ -898,7 +904,9 @@ button {
   }
 
   .print-label--shipping .print-label__receiver h2 {
-    margin-bottom: 1mm;
+    margin-bottom: 1.5mm;
+    font-size: 14pt;
+    font-weight: 700;
   }
 
   .print-label--shipping .print-address__parcel-number {
@@ -907,53 +915,102 @@ button {
   }
 
   .print-label--shipping .print-address__attention {
-    margin-bottom: 0.5mm;
-    font-size: 9pt;
+    margin-bottom: 1mm;
+    font-size: 13pt;
     line-height: 1.2;
+    font-weight: 700;
   }
 
   .print-label--shipping .print-address__line,
   .print-label--shipping .print-address__phone {
-    font-size: 8pt;
-    line-height: 1.2;
+    font-size: 11pt;
+    line-height: 1.25;
   }
 
   .print-label--shipping .print-label__sender-title {
-    margin-bottom: 0.5mm;
+    margin-bottom: 1mm;
+    font-size: 14pt;
+    font-weight: 700;
   }
 
   .print-label--shipping .print-label__company p:not(.print-label__sender-title) {
-    margin-top: 0.5mm;
-    font-size: 8pt;
-    line-height: 1.2;
+    margin-top: 0.7mm;
+    font-size: 11pt;
+    line-height: 1.25;
   }
 
   .shipping-label__products {
     min-width: 0;
-    padding-top: 2mm;
-    border-top: 0.3mm solid #222;
+    flex: 0 0 auto;
+    padding-top: 1.5mm;
+    overflow: hidden;
   }
 
   .shipping-label__courier {
+    min-width: 0;
+    padding-top: 1.5mm;
+    border-top: 0.3mm solid #222;
+    border-bottom: 0.3mm solid #222;
+    margin: 0;
+    font-size: 11pt;
+    line-height: 1.25;
+  }
+
+  .shipping-label__courier h2 {
     margin: 0 0 1.5mm;
-    font-size: 7.5pt;
+    font-size: 12pt;
+    font-weight: 700;
+    padding: 1mm;
+    background: #e8e8e8;
+    text-align: center;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .shipping-label__detail-row {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 1mm;
+    margin: 0;
+    padding: 1mm;
+    border-bottom: 0.2mm solid #aaa;
+    font-size: 10.5pt;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .shipping-label__courier .shipping-label__detail-row:last-child,
+  .shipping-label__product .shipping-label__detail-row:last-child {
+    border-bottom: 0;
+  }
+
+  .shipping-label__detail-label::after {
+    content: ':';
+    margin-left: 0.5mm;
+  }
+
+  .shipping-label__detail-label {
     font-weight: 700;
   }
 
   .shipping-label__products h2 {
     margin: 0 0 1.5mm;
-    font-size: 8pt;
+    padding: 1.2mm;
+    background: #e8e8e8;
+    font-size: 12pt;
     letter-spacing: 0.04em;
+    text-align: center;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .shipping-label__product {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
-    gap: 1mm 3mm;
-    margin-top: 1mm;
-    font-size: 7.5pt;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
+    margin: 0 0 1.5mm;
+    border-bottom: 0.3mm solid #222;
+  }
+
+  .shipping-label__product:last-child {
+    margin-bottom: 0;
   }
 
   .print-label__receiver {

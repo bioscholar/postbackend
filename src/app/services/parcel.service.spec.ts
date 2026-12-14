@@ -150,6 +150,7 @@ const createRequest: CreateParcelRequest = {
   district: 'Namakkal',
   state: 'Tamil Nadu',
   parcelCompanyName: 'Professional Couriers',
+  courierZone: 'South Tamil Nadu',
   parcelDate: '2026-12-11',
   products: [
     {
@@ -180,6 +181,7 @@ const apiParcel = {
   district: 'Namakkal',
   state: 'Tamil Nadu',
   parcelCompanyName: 'Professional Couriers',
+  courierZone: 'South Tamil Nadu',
   parcelDate: '2026-12-11',
   products: [
     {

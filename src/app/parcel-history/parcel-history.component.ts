@@ -21,7 +21,10 @@ import { ProfileMenuComponent } from '../profile-menu/profile-menu.component';
 import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
 import {
+  ParcelPackagingType,
   ParcelProduct,
+  ParcelProductRequest,
+  ParcelProductType,
   ParcelRecord,
   ParcelService,
   SampleInvoice,
@@ -49,7 +52,21 @@ type ProductForm = FormGroup<{
   productName: FormControl<string>;
   quality: FormControl<string>;
   sampleInvoice: FormControl<SampleInvoice>;
+  productQuantity: FormControl<string>;
+  productType: FormControl<ParcelProductType | null>;
+  packagingType: FormControl<ParcelPackagingType | null>;
+  numberOfPackages: FormControl<number | null>;
+  weight: FormControl<string>;
 }>;
+type ProductFormValue = ReturnType<ProductForm['getRawValue']>;
+type CompleteProductFormValue = ProductFormValue & {
+  productQuantity: string;
+  productType: ParcelProductType;
+  packagingType: ParcelPackagingType;
+  numberOfPackages: number;
+};
+
+const REQUIRED_TEXT_VALIDATORS = [Validators.required, Validators.pattern(/\S/)];
 
 @Component({
   selector: 'app-parcel-history',
@@ -64,6 +81,20 @@ export class ParcelHistoryComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
+  protected readonly productTypes: readonly ParcelProductType[] = [
+    'Liquid',
+    'Solid',
+    'Powder',
+    'Other',
+  ];
+  protected readonly packagingTypes: readonly ParcelPackagingType[] = [
+    'Box',
+    'Carton',
+    'Can',
+    'Bottle',
+    'Pouch',
+    'Other',
+  ];
 
   @ViewChild('printLabel') private printLabel?: ElementRef<HTMLElement>;
 
@@ -112,7 +143,8 @@ export class ParcelHistoryComponent implements OnInit {
       pinCode: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
     }),
     products: this.formBuilder.array<ProductForm>([], Validators.required),
-    parcelCompanyName: ['', Validators.required],
+    parcelCompanyName: ['', REQUIRED_TEXT_VALIDATORS],
+    courierZone: ['', REQUIRED_TEXT_VALIDATORS],
   });
 
   ngOnInit(): void {
@@ -279,6 +311,7 @@ export class ParcelHistoryComponent implements OnInit {
           receiverAddress: detail.receiverAddress,
           products: [],
           parcelCompanyName: detail.parcelCompanyName,
+          courierZone: detail.courierZone ?? '',
         });
         this.products.clear();
         for (const product of detail.products) {
@@ -317,6 +350,15 @@ export class ParcelHistoryComponent implements OnInit {
     }
 
     const formValue = this.editForm.getRawValue();
+    const completeProducts = formValue.products.filter(isCompleteProductValue);
+    if (completeProducts.length !== formValue.products.length) {
+      this.notifications.error(
+        'Invalid Parcel Products',
+        'Complete all required product fields before saving.',
+      );
+      return;
+    }
+
     const receiverAddress = formValue.receiverAddress;
     const request: UpdateParcelRequest = {
       companyAddress: formValue.companyAddress.trim(),
@@ -331,11 +373,17 @@ export class ParcelHistoryComponent implements OnInit {
       district: receiverAddress.district.trim(),
       state: receiverAddress.state.trim(),
       parcelCompanyName: formValue.parcelCompanyName.trim(),
+      courierZone: formValue.courierZone.trim(),
       parcelDate: formValue.parcelDate,
-      products: formValue.products.map((product) => ({
+      products: completeProducts.map((product): ParcelProductRequest => ({
         productName: product.productName.trim(),
         quality: product.quality.trim(),
         sampleInvoice: product.sampleInvoice,
+        productQuantity: product.productQuantity.trim(),
+        productType: product.productType,
+        packagingType: product.packagingType,
+        numberOfPackages: product.numberOfPackages,
+        ...(product.weight.trim() ? { weight: product.weight.trim() } : {}),
       })),
     };
 
@@ -358,7 +406,13 @@ export class ParcelHistoryComponent implements OnInit {
         error: (error: unknown) => {
           this.savingChanges.set(false);
           const fieldErrors = extractFieldErrors(error);
-          applyServerFieldErrors(this.editForm, fieldErrors, {
+          const normalizedFieldErrors = Object.fromEntries(
+            Object.entries(fieldErrors).map(([field, message]) => [
+              field.replace(/\[(\d+)\]/g, '.$1'),
+              message,
+            ]),
+          );
+          applyServerFieldErrors(this.editForm, normalizedFieldErrors, {
             flatNoDoorNo: 'receiverAddress.flatNoDoorNo',
             pinCode: 'receiverAddress.pinCode',
             addressLine1: 'receiverAddress.addressLine1',
@@ -366,6 +420,7 @@ export class ParcelHistoryComponent implements OnInit {
             city: 'receiverAddress.city',
             district: 'receiverAddress.district',
             state: 'receiverAddress.state',
+            courierZone: 'courierZone',
           });
           const message = this.handleApiError(error, 'Failed to update parcel.');
           this.statusMessage.set(message);
@@ -538,14 +593,50 @@ export class ParcelHistoryComponent implements OnInit {
 
   private createProductForm(product?: ParcelProduct): ProductForm {
     return this.formBuilder.nonNullable.group({
-      productName: [product?.productName ?? '', Validators.required],
-      quality: [product?.quality ?? '', Validators.required],
+      productName: [product?.productName ?? '', REQUIRED_TEXT_VALIDATORS],
+      quality: [product?.quality ?? '', REQUIRED_TEXT_VALIDATORS],
       sampleInvoice: this.formBuilder.nonNullable.control<SampleInvoice>(
         product?.sampleInvoice ?? 'No',
         Validators.required,
       ),
+      productQuantity: [
+        product?.productQuantity ?? '',
+        REQUIRED_TEXT_VALIDATORS,
+      ],
+      productType: this.formBuilder.control<ParcelProductType | null>(
+        product?.productType ?? null,
+        Validators.required,
+      ),
+      packagingType: this.formBuilder.control<ParcelPackagingType | null>(
+        product?.packagingType ?? null,
+        Validators.required,
+      ),
+      numberOfPackages: this.formBuilder.control<number | null>(
+        product?.numberOfPackages ?? null,
+        [
+          Validators.required,
+          Validators.min(1),
+          Validators.pattern(/^[1-9]\d*$/),
+        ],
+      ),
+      weight: this.formBuilder.nonNullable.control(product?.weight ?? ''),
     });
   }
+}
+
+function isCompleteProductValue(
+  product: ProductFormValue,
+): product is CompleteProductFormValue {
+  return (
+    product.productName.trim().length > 0 &&
+    product.quality.trim().length > 0 &&
+    product.productQuantity.trim().length > 0 &&
+    product.productType !== null &&
+    product.packagingType !== null &&
+    product.numberOfPackages !== null &&
+    Number.isInteger(product.numberOfPackages) &&
+    product.numberOfPackages >= 1
+  );
 }
 
 function toHistoryParcel(parcel: ParcelRecord): HistoryParcel {

@@ -430,6 +430,10 @@
                               <input type="text" formControlName="productName" required />
                               @if (product.controls.productName.touched && product.controls.productName.hasError('required')) {
                                 <span class="form-field__error">Enter the product name.</span>
+                              } @else if (product.controls.productName.touched && product.controls.productName.hasError('pattern')) {
+                                <span class="form-field__error">Enter the product name.</span>
+                              } @else if (product.controls.productName.hasError('server')) {
+                                <span class="form-field__error">{{ product.controls.productName.getError('server') }}</span>
                               }
                             </label>
                             <label class="form-field">
@@ -437,6 +441,10 @@
                               <input type="text" formControlName="quality" required />
                               @if (product.controls.quality.touched && product.controls.quality.hasError('required')) {
                                 <span class="form-field__error">Enter the product quality.</span>
+                              } @else if (product.controls.quality.touched && product.controls.quality.hasError('pattern')) {
+                                <span class="form-field__error">Enter the product quality.</span>
+                              } @else if (product.controls.quality.hasError('server')) {
+                                <span class="form-field__error">{{ product.controls.quality.getError('server') }}</span>
                               }
                             </label>
                             <label class="form-field">
@@ -445,6 +453,66 @@
                                 <option value="Yes">Yes</option>
                                 <option value="No">No</option>
                               </select>
+                              @if (product.controls.sampleInvoice.hasError('server')) {
+                                <span class="form-field__error">{{ product.controls.sampleInvoice.getError('server') }}</span>
+                              }
+                            </label>
+                            <label class="form-field">
+                              <span>Product Quantity</span>
+                              <input type="text" formControlName="productQuantity" required />
+                              @if (product.controls.productQuantity.touched && product.controls.productQuantity.hasError('required')) {
+                                <span class="form-field__error">Enter the product quantity.</span>
+                              } @else if (product.controls.productQuantity.touched && product.controls.productQuantity.hasError('pattern')) {
+                                <span class="form-field__error">Enter a valid product quantity.</span>
+                              } @else if (product.controls.productQuantity.hasError('server')) {
+                                <span class="form-field__error">{{ product.controls.productQuantity.getError('server') }}</span>
+                              }
+                            </label>
+                            <label class="form-field">
+                              <span>Product Type</span>
+                              <select formControlName="productType" required>
+                                <option [ngValue]="null">Select product type</option>
+                                @for (type of productTypes; track type) {
+                                  <option [ngValue]="type">{{ type }}</option>
+                                }
+                              </select>
+                              @if (product.controls.productType.touched && product.controls.productType.hasError('required')) {
+                                <span class="form-field__error">Select a product type.</span>
+                              } @else if (product.controls.productType.hasError('server')) {
+                                <span class="form-field__error">{{ product.controls.productType.getError('server') }}</span>
+                              }
+                            </label>
+                            <label class="form-field">
+                              <span>Packaging Type</span>
+                              <select formControlName="packagingType" required>
+                                <option [ngValue]="null">Select packaging type</option>
+                                @for (type of packagingTypes; track type) {
+                                  <option [ngValue]="type">{{ type }}</option>
+                                }
+                              </select>
+                              @if (product.controls.packagingType.touched && product.controls.packagingType.hasError('required')) {
+                                <span class="form-field__error">Select a packaging type.</span>
+                              } @else if (product.controls.packagingType.hasError('server')) {
+                                <span class="form-field__error">{{ product.controls.packagingType.getError('server') }}</span>
+                              }
+                            </label>
+                            <label class="form-field">
+                              <span>Number of Packages</span>
+                              <input type="number" min="1" step="1" formControlName="numberOfPackages" required />
+                              @if (product.controls.numberOfPackages.touched && product.controls.numberOfPackages.hasError('required')) {
+                                <span class="form-field__error">Enter the number of packages.</span>
+                              } @else if (product.controls.numberOfPackages.touched && (product.controls.numberOfPackages.hasError('min') || product.controls.numberOfPackages.hasError('pattern'))) {
+                                <span class="form-field__error">Enter a whole number greater than zero.</span>
+                              } @else if (product.controls.numberOfPackages.hasError('server')) {
+                                <span class="form-field__error">{{ product.controls.numberOfPackages.getError('server') }}</span>
+                              }
+                            </label>
+                            <label class="form-field">
+                              <span>Weight <small>(Optional)</small></span>
+                              <input type="text" inputmode="decimal" formControlName="weight" />
+                              @if (product.controls.weight.hasError('server')) {
+                                <span class="form-field__error">{{ product.controls.weight.getError('server') }}</span>
+                              }
                             </label>
                           </div>
                         </div>
@@ -463,8 +531,21 @@
                         <input type="text" formControlName="parcelCompanyName" required />
                         @if (editForm.controls.parcelCompanyName.touched && editForm.controls.parcelCompanyName.hasError('required')) {
                           <span class="form-field__error">Enter the parcel company name.</span>
+                        } @else if (editForm.controls.parcelCompanyName.touched && editForm.controls.parcelCompanyName.hasError('pattern')) {
+                          <span class="form-field__error">Enter the parcel company name.</span>
                         } @else if (editForm.controls.parcelCompanyName.hasError('server')) {
                           <span class="form-field__error">{{ editForm.controls.parcelCompanyName.getError('server') }}</span>
+                        }
+                      </label>
+                      <label class="form-field">
+                        <span>Courier Zone</span>
+                        <input type="text" formControlName="courierZone" required />
+                        @if (editForm.controls.courierZone.touched && editForm.controls.courierZone.hasError('required')) {
+                          <span class="form-field__error">Enter the courier zone.</span>
+                        } @else if (editForm.controls.courierZone.touched && editForm.controls.courierZone.hasError('pattern')) {
+                          <span class="form-field__error">Enter the courier zone.</span>
+                        } @else if (editForm.controls.courierZone.hasError('server')) {
+                          <span class="form-field__error">{{ editForm.controls.courierZone.getError('server') }}</span>
                         }
                       </label>
                       <div class="form-actions">
@@ -496,43 +577,86 @@
       @if (printingParcel; as parcel) {
         <section
           #printLabel
-          class="print-label"
-          aria-label="Sender and receiver address label"
+          class="print-label print-label--shipping"
+          aria-label="Parcel shipping label"
           [attr.aria-busy]="isPreparingPrint"
         >
-          <section class="print-label__receiver">
-            <h2>TO</h2>
-            <p class="print-address__attention">
-              <strong>{{ parcel.clientName }}</strong>
-            </p>
-            @if (parcel.receiverAddress.flatNoDoorNo) {
-              <p class="print-address__line">{{ parcel.receiverAddress.flatNoDoorNo }}</p>
-            }
-            <p class="print-address__line">{{ parcel.receiverAddress.addressLine1 }}</p>
-            @if (parcel.receiverAddress.addressLine2) {
-              <p class="print-address__line">{{ parcel.receiverAddress.addressLine2 }}</p>
-            }
-            @if (parcel.receiverAddress.city || parcel.receiverAddress.district || parcel.receiverAddress.state || parcel.receiverAddress.pinCode) {
-              <p class="print-address__line">
-                {{ parcel.receiverAddress.city }}{{ parcel.receiverAddress.city && parcel.receiverAddress.district ? ', ' : '' }}{{ parcel.receiverAddress.district }}{{ (parcel.receiverAddress.city || parcel.receiverAddress.district) && parcel.receiverAddress.state ? ', ' : '' }}{{ parcel.receiverAddress.state }}{{ parcel.receiverAddress.pinCode ? ' – ' + parcel.receiverAddress.pinCode : '' }}
+          <div class="shipping-label__addresses">
+            <section class="print-label__receiver">
+              <h2>TO</h2>
+              <p class="print-address__attention">
+                <strong>{{ parcel.clientName }}</strong>
               </p>
-            }
-            <p class="print-address__phone">Ph: {{ parcel.mobileNumber }}</p>
+              @if (parcel.receiverAddress.flatNoDoorNo) {
+                <p class="print-address__line">{{ parcel.receiverAddress.flatNoDoorNo }}</p>
+              }
+              <p class="print-address__line">{{ parcel.receiverAddress.addressLine1 }}</p>
+              @if (parcel.receiverAddress.addressLine2) {
+                <p class="print-address__line">{{ parcel.receiverAddress.addressLine2 }}</p>
+              }
+              @if (parcel.receiverAddress.city || parcel.receiverAddress.district || parcel.receiverAddress.state || parcel.receiverAddress.pinCode) {
+                <p class="print-address__line">
+                  {{ parcel.receiverAddress.city }}{{ parcel.receiverAddress.city && parcel.receiverAddress.district ? ', ' : '' }}{{ parcel.receiverAddress.district }}{{ (parcel.receiverAddress.city || parcel.receiverAddress.district) && parcel.receiverAddress.state ? ', ' : '' }}{{ parcel.receiverAddress.state }}{{ parcel.receiverAddress.pinCode ? ' – ' + parcel.receiverAddress.pinCode : '' }}
+                </p>
+              }
+              <p class="print-address__phone">Ph: {{ parcel.mobileNumber }}</p>
+            </section>
+            <header class="print-label__sender">
+              <img
+                class="print-label__logo"
+                src="/aroora-logo.png"
+                alt="Aroora company logo"
+              />
+              <div class="print-label__company">
+                <p class="print-label__sender-title">FROM</p>
+                <p class="shipping-label__sender-address">{{ parcel.senderAddress }}</p>
+                <p>Ph: {{ parcel.senderMobileNumber }}</p>
+              </div>
+            </header>
+          </div>
+          <section class="shipping-label__courier" aria-label="Courier details">
+            <h2>COURIER DETAILS</h2>
+            <p class="shipping-label__detail-row">
+              <span class="shipping-label__detail-label">Courier Company</span>
+              <strong>{{ parcel.parcelCompanyName }}</strong>
+            </p>
+            <p class="shipping-label__detail-row">
+              <span class="shipping-label__detail-label">Courier Zone</span>
+              <strong>{{ parcel.courierZone }}</strong>
+            </p>
           </section>
-          <header class="print-label__sender">
-            <img
-              class="print-label__logo"
-              src="/aroora-logo.png"
-              alt="Aroora company logo"
-            />
-            <div class="print-label__company">
-              <p class="print-label__sender-title">FROM</p>
-              <h1>AROORA BIOTECH PVT LTD</h1>
-              <p>No 61/2A, Attur Main Road, Rasipuram,</p>
-              <p>Namakkal - 637406, Tamil Nadu, India.</p>
-              <p>Phone no: {{ parcel.senderMobileNumber }}.</p>
-            </div>
-          </header>
+          <section class="shipping-label__products" aria-label="Product details">
+            <h2>PRODUCT DETAILS</h2>
+            @for (product of parcel.products; track $index) {
+              <div class="shipping-label__product">
+                <p class="shipping-label__detail-row">
+                  <span class="shipping-label__detail-label">Product Name</span>
+                  <strong>{{ product.productName }}</strong>
+                </p>
+                @if (product.packagingType) {
+                  <p class="shipping-label__detail-row">
+                    <span class="shipping-label__detail-label">Packaging Type</span>
+                    <strong>{{ product.packagingType }}</strong>
+                  </p>
+                }
+                @if (product.productQuantity) {
+                  <p class="shipping-label__detail-row">
+                    <span class="shipping-label__detail-label">Quantity</span>
+                    <strong>{{ product.productQuantity }}</strong>
+                  </p>
+                }
+                @if (product.numberOfPackages !== undefined) {
+                  <p class="shipping-label__detail-row">
+                    <span class="shipping-label__detail-label">Number of Packages</span>
+                    <strong>
+                      {{ product.numberOfPackages }}
+                      {{ product.numberOfPackages === 1 ? 'package' : 'packages' }}
+                    </strong>
+                  </p>
+                }
+              </div>
+            }
+          </section>
         </section>
       }
     </main>

@@ -121,12 +121,33 @@ describe('ParcelHistoryComponent API integration', () => {
     fixture.detectChanges();
     http.expectOne(`${PARCELS_API_URL}/42`).flush(parcel);
     fixture.detectChanges();
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '.history-edit [formControlName="productQuantity"]',
+      )?.value,
+    ).toBe('2 cans');
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '.history-edit [formControlName="numberOfPackages"]',
+      )?.value,
+    ).toBe('2');
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '.history-edit [formControlName="weight"]',
+      )?.value,
+    ).toBe('1.5');
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '.history-edit [formControlName="courierZone"]',
+      )?.value,
+    ).toBe('Rasipuram');
     setField('clientName', 'Updated Recipient');
     setField('mobileNumber', '9123456780');
     setField('companyAddress', 'Updated Sender Company');
     setField('companyMobileNumber', '9150009098');
     setField('parcelDate', '2026-12-12');
     setField('parcelCompanyName', 'Updated Courier');
+    setField('courierZone', 'Central Tamil Nadu');
     setField('flatNoDoorNo', 'Suite 7');
     setField('pinCode', '600001');
     setField('addressLine1', 'Updated Address');
@@ -137,6 +158,9 @@ describe('ParcelHistoryComponent API integration', () => {
     setField('productName', 'Updated Sample');
     setField('quality', 'Premium');
     setField('sampleInvoice', 'Yes');
+    setField('productQuantity', '3 units');
+    setField('numberOfPackages', '4');
+    setField('weight', '2.0');
     element
       .querySelector<HTMLButtonElement>('.history-edit .print-button')
       ?.click();
@@ -166,9 +190,19 @@ describe('ParcelHistoryComponent API integration', () => {
       district: 'Chennai',
       state: 'Tamil Nadu',
       parcelCompanyName: 'Updated Courier',
+      courierZone: 'Central Tamil Nadu',
       parcelDate: '2026-12-12',
       products: [
-        { productName: 'Updated Sample', quality: 'Premium', sampleInvoice: 'Yes' },
+        {
+          productName: 'Updated Sample',
+          quality: 'Premium',
+          sampleInvoice: 'Yes',
+          productQuantity: '3 units',
+          productType: 'Liquid',
+          packagingType: 'Can',
+          numberOfPackages: 4,
+          weight: '2.0',
+        },
       ],
     });
     updateRequest.flush(null, { status: 204, statusText: 'No Content' });
@@ -182,6 +216,65 @@ describe('ParcelHistoryComponent API integration', () => {
       type: 'success',
       title: 'Parcel Updated',
     });
+  });
+
+  it('displays backend validation errors for update fields', () => {
+    http.expectOne(PARCELS_API_URL).flush([parcel]);
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.history-action--edit')?.click();
+    fixture.detectChanges();
+    http.expectOne(`${PARCELS_API_URL}/42`).flush(parcel);
+    fixture.detectChanges();
+
+    element
+      .querySelector<HTMLButtonElement>('.history-edit .print-button')
+      ?.click();
+    fixture.detectChanges();
+
+    const updateRequest = http.expectOne(`${PARCELS_API_URL}/42`);
+    updateRequest.flush(
+      {
+        errors: [
+          {
+            field: 'products[0].productQuantity',
+            defaultMessage: 'Product quantity is required by the server.',
+          },
+        ],
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    fixture.detectChanges();
+
+    expect(notifications.notifications().at(-1)?.message).toContain(
+      'Product quantity is required by the server.',
+    );
+    expect(
+      element.querySelector('.history-edit .form-field__error')?.textContent,
+    ).toContain('Product quantity is required by the server.');
+  });
+
+  it('does not submit an update with missing required courier or product data', () => {
+    http.expectOne(PARCELS_API_URL).flush([parcel]);
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.history-action--edit')?.click();
+    fixture.detectChanges();
+    http.expectOne(`${PARCELS_API_URL}/42`).flush(parcel);
+    fixture.detectChanges();
+
+    setField('courierZone', '');
+    element
+      .querySelector<HTMLButtonElement>('.history-edit .print-button')
+      ?.click();
+    fixture.detectChanges();
+    http.expectNone(`${PARCELS_API_URL}/42`);
+
+    setField('courierZone', 'Rasipuram');
+    setField('productQuantity', '');
+    element
+      .querySelector<HTMLButtonElement>('.history-edit .print-button')
+      ?.click();
+    fixture.detectChanges();
+    http.expectNone(`${PARCELS_API_URL}/42`);
   });
 
   it('confirms admin deletion, refreshes the list, and hides delete for employees', async () => {
@@ -247,12 +340,34 @@ describe('ParcelHistoryComponent API integration', () => {
     expect(
       sender?.querySelector('.print-label__sender-title')?.textContent?.trim(),
     ).toBe('FROM');
-    expect(sender?.querySelector('h1')?.textContent?.trim()).toBe(
-      'AROORA BIOTECH PVT LTD',
-    );
-    expect(sender?.textContent).toContain('AROORA BIOTECH PVT LTD');
-    expect(sender?.textContent).toContain('No 61/2A, Attur Main Road');
-    expect(sender?.textContent).toContain('Phone no: 8925444005.');
+    expect(sender?.querySelector('.shipping-label__sender-address')?.textContent)
+      .toContain(parcel.companyAddress);
+    expect(sender?.textContent).toContain('8925444005');
+    expect(sender?.textContent).not.toContain('No 61/2A, Attur Main Road');
+    const printLabel = element.querySelector('.print-label--shipping');
+    expect(printLabel?.textContent).toContain('COURIER DETAILS');
+    expect(printLabel?.textContent).toContain('Courier Company');
+    expect(printLabel?.textContent).toContain('Professional Couriers');
+    expect(printLabel?.textContent).toContain('Courier Zone');
+    expect(printLabel?.textContent).toContain('Rasipuram');
+    expect(printLabel?.textContent).toContain('PRODUCT DETAILS');
+    expect(printLabel?.textContent).toContain('Zebrafish');
+    expect(printLabel?.textContent).toContain('Can');
+    expect(printLabel?.textContent).toContain('2 cans');
+    expect(printLabel?.textContent).toContain('2 packages');
+    expect(printLabel?.textContent).not.toContain('AKR');
+    expect(printLabel?.textContent).not.toContain('Probiotic – 2 can');
+    const labelSections = Array.from(
+      element.querySelectorAll(
+        '.shipping-label__addresses > *, .shipping-label__courier, .shipping-label__products',
+      ),
+    ).map((section) => section.className);
+    expect(labelSections).toEqual([
+      'print-label__receiver',
+      'print-label__sender',
+      'shipping-label__courier',
+      'shipping-label__products',
+    ]);
     expect(element.querySelector('.print-label__logo')).not.toBeNull();
     try {
       await vi.waitFor(() => expect(print).toHaveBeenCalledOnce());
@@ -312,6 +427,18 @@ const parcel: ParcelRecord = {
   district: 'Namakkal',
   state: 'Tamil Nadu',
   parcelCompanyName: 'Professional Couriers',
+  courierZone: 'Rasipuram',
   parcelDate: '2026-12-11',
-  products: [{ productName: 'Zebrafish', quality: 'A', sampleInvoice: 'No' }],
+  products: [
+    {
+      productName: 'Zebrafish',
+      quality: 'A',
+      sampleInvoice: 'No',
+      productQuantity: '2 cans',
+      productType: 'Liquid',
+      packagingType: 'Can',
+      numberOfPackages: 2,
+      weight: '1.5',
+    },
+  ],
 };

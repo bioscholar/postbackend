@@ -49,14 +49,20 @@ export interface ParcelRequest {
   district: string;
   state: string;
   parcelCompanyName: string;
+  courierZone?: string;
   parcelDate: string;
   products: ParcelProduct[];
 }
 
-export type CreateParcelRequest = Omit<ParcelRequest, 'products'> & {
+type ParcelMutationRequest = Omit<
+  ParcelRequest,
+  'courierZone' | 'products'
+> & {
+  courierZone: string;
   products: ParcelProductRequest[];
 };
-export type UpdateParcelRequest = ParcelRequest;
+export type CreateParcelRequest = ParcelMutationRequest;
+export type UpdateParcelRequest = ParcelMutationRequest;
 
 export interface CreatedParcelResponse {
   id: string | null;
@@ -173,6 +179,7 @@ function parseParcel(value: unknown): ParcelRecord {
   const clientName = readString(record, 'clientName');
   const mobileNumber = readString(record, 'mobileNumber');
   const parcelCompanyName = readString(record, 'parcelCompanyName');
+  const courierZone = readOptionalString(record, 'courierZone');
   const parcelDate = readString(record, 'parcelDate', 'sentDate', 'registrationDate');
   const products = parseProducts(record['products']);
   const address = readAddress(record);
@@ -185,6 +192,7 @@ function parseParcel(value: unknown): ParcelRecord {
     clientName === null ||
     mobileNumber === null ||
     parcelCompanyName === null ||
+    courierZone === null ||
     parcelDate === null ||
     !address ||
     !products
@@ -201,6 +209,7 @@ function parseParcel(value: unknown): ParcelRecord {
     mobileNumber,
     ...address,
     parcelCompanyName,
+    ...(courierZone === undefined ? {} : { courierZone }),
     parcelDate,
     products,
   };

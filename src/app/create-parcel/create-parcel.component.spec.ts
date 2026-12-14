@@ -119,6 +119,7 @@ describe('CreateParcelComponent API integration', () => {
       district: 'Namakkal',
       state: 'Tamil Nadu',
       parcelCompanyName: 'Professional Couriers',
+      courierZone: 'South Tamil Nadu',
       parcelDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       products: [
         {
@@ -156,11 +157,11 @@ describe('CreateParcelComponent API integration', () => {
         'district',
         'state',
         'parcelCompanyName',
+        'courierZone',
         'parcelDate',
         'products',
       ].sort(),
     );
-    expect(request.request.body).not.toHaveProperty('courierZone');
     expect(request.request.body.products[0]).not.toHaveProperty('remarks');
     expect(
       element.querySelector<HTMLButtonElement>(
@@ -188,18 +189,50 @@ describe('CreateParcelComponent API integration', () => {
       'Zebrafish',
     );
     expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
-      'Quantity: 2 cans',
+      'Bottle',
     );
     expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
-      'Bottle · 3 packages',
+      'Pouch',
     );
     expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
-      'Zone: South Tamil Nadu',
+      '3 packages',
+    );
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      'Courier Company',
+    );
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      'Courier Zone',
+    );
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      'South Tamil Nadu',
     );
     expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
       'Algal Sample',
     );
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      '2 cans',
+    );
+    expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
+      '5 g',
+    );
+    expect(element.querySelector('.print-label--shipping')?.textContent).not.toContain(
+      'AKR',
+    );
+    expect(element.querySelector('.print-label--shipping')?.textContent).not.toContain(
+      'Probiotic',
+    );
     expect(element.querySelector('.print-label--shipping .print-label__logo')).not.toBeNull();
+    const labelSections = Array.from(
+      element.querySelectorAll(
+        '.shipping-label__addresses > *, .shipping-label__courier, .shipping-label__products',
+      ),
+    ).map((section) => section.className);
+    expect(labelSections).toEqual([
+      'print-label__receiver',
+      'print-label__sender',
+      'shipping-label__courier',
+      'shipping-label__products',
+    ]);
     expect(element.textContent).toContain('Chromo · 100 × 150 mm');
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     element.querySelector<HTMLButtonElement>('.print-button--label')?.click();

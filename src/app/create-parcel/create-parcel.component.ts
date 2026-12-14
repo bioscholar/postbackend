@@ -232,6 +232,7 @@ export class CreateParcelComponent {
       district: receiverAddress.district.trim(),
       state: receiverAddress.state.trim(),
       parcelCompanyName: formValue.parcelCompanyName.trim(),
+      courierZone: formValue.courierZone.trim(),
       parcelDate: this.getLocalDate(),
       products,
     };
