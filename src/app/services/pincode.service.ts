@@ -19,6 +19,10 @@ const ADDRESS_SEARCH_ENDPOINT = `${API_BASE_URL}/address/search`;
 @Injectable({ providedIn: 'root' })
 export class PincodeService {
   private readonly http = inject(HttpClient);
+  private readonly addressSearchCache = new Map<
+    string,
+    readonly AddressSearchResult[]
+  >();
 
   lookup(pinCode: string): Observable<PincodeOffice[]> {
     return this.http
@@ -34,11 +38,21 @@ export class PincodeService {
   }
 
   search(query: string): Observable<AddressSearchResult[]> {
+    const normalizedQuery = query.trim().toLocaleLowerCase();
+    const cached = this.addressSearchCache.get(normalizedQuery);
+    if (cached) {
+      return of([...cached]);
+    }
+
     const params = new HttpParams().set('query', query.trim());
     return this.http
       .get<unknown>(ADDRESS_SEARCH_ENDPOINT, { params })
       .pipe(
         map(parseAddressSearchResults),
+        map((results) => {
+          this.addressSearchCache.set(normalizedQuery, results);
+          return results;
+        }),
         catchError((error: unknown) =>
           error instanceof HttpErrorResponse && error.status === 404
             ? of([])

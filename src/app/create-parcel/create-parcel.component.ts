@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   AbstractControl,
   FormArray,
@@ -647,7 +648,7 @@ export class CreateParcelComponent {
             this.receiverAddressSearchState.set(EMPTY_ADDRESS_SEARCH);
           }
         }),
-        debounceTime(300),
+        debounceTime(600),
         switchMap((query) => {
           if (query.length < 3) {
             return of(EMPTY_ADDRESS_SEARCH);
@@ -662,11 +663,14 @@ export class CreateParcelComponent {
                     message: 'No matching Post Office found.',
                   },
             ),
-            catchError(() =>
+            catchError((error: unknown) =>
               of<AddressSearchState>({
                 status: 'error',
                 results: [],
-                message: 'Address search failed. Please try again.',
+                message:
+                  error instanceof HttpErrorResponse && error.status === 429
+                    ? 'Too many search requests. Please wait a moment and try again.'
+                    : 'Address search failed. Please try again.',
               }),
             ),
           );

@@ -121,6 +121,31 @@ describe('PincodeService', () => {
     ]);
   });
 
+  it('reuses cached address search results without another HTTP request', () => {
+    let first: unknown;
+    let second: unknown;
+    service.search('Rasipuram').subscribe((response) => {
+      first = response;
+    });
+    http
+      .expectOne(`${API_BASE_URL}/address/search?query=Rasipuram`)
+      .flush([
+        {
+          postOfficeName: 'Rasipuram',
+          pinCode: '637408',
+          district: 'Namakkal',
+          state: 'Tamil Nadu',
+        },
+      ]);
+
+    service.search('  rasipuram  ').subscribe((response) => {
+      second = response;
+    });
+
+    http.expectNone(`${API_BASE_URL}/address/search?query=rasipuram`);
+    expect(second).toEqual(first);
+  });
+
   it('surfaces malformed lookup responses as errors', () => {
     let error: unknown;
     service.lookup('637406').subscribe({

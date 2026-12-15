@@ -185,7 +185,7 @@ describe('CreateParcelComponent API integration', () => {
         (request) => request.url === `${API_BASE_URL}/address/search`,
       );
 
-      await new Promise((resolve) => setTimeout(resolve, 350));
+      await new Promise((resolve) => setTimeout(resolve, 650));
       fixture.detectChanges();
       const request = http.expectOne(
         `${API_BASE_URL}/address/search?query=Rasipuram`,
@@ -252,6 +252,32 @@ describe('CreateParcelComponent API integration', () => {
         )?.value,
       ).toBe('Keep this landmark');
       expect(element.textContent).toContain('Post office selected.');
+  });
+
+  it('shows a clear message for rate-limited address searches', async () => {
+    const search = element.querySelector<HTMLInputElement>(
+      '[role="combobox"]',
+    );
+    if (!search) {
+      throw new Error('Missing receiver address search input.');
+    }
+
+    search.value = 'Rasipuram';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    fixture.detectChanges();
+
+    http
+      .expectOne(`${API_BASE_URL}/address/search?query=Rasipuram`)
+      .flush(
+        { message: 'Too many requests' },
+        { status: 429, statusText: 'Too Many Requests' },
+      );
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain(
+      'Too many search requests. Please wait a moment and try again.',
+    );
   });
 
   it('saves selected receiver post office details and prints them in the TO address', () => {
