@@ -357,7 +357,7 @@ describe('ParcelHistoryComponent API integration', () => {
     expect(printLabel?.textContent).toContain('Zebrafish');
     expect(printLabel?.textContent).toContain('Can');
     expect(printLabel?.textContent).toContain('2 cans');
-    expect(printLabel?.textContent).toContain('2 packages');
+    expect(printLabel?.textContent).toContain('Pkgs');
     expect(printLabel?.textContent).toContain('Quality');
     expect(printLabel?.textContent).toContain('A');
     expect(printLabel?.textContent).toContain('Weight');

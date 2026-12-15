@@ -629,49 +629,30 @@
           </section>
           <section class="shipping-label__products" aria-label="Product details">
             <h2>PRODUCT DETAILS</h2>
-            @for (product of parcel.products; track $index) {
-              <div class="shipping-label__product">
-                <p class="shipping-label__product-name">
-                  <span class="shipping-label__detail-label">Product Name</span>
-                  <strong>{{ product.productName }}</strong>
-                </p>
-                <div class="shipping-label__product-details">
-                  @if (product.packagingType) {
-                    <span class="shipping-label__product-detail">
-                    <span class="shipping-label__detail-label">Packaging Type</span>
-                    <strong>{{ product.packagingType }}</strong>
-                    </span>
-                  }
-                  @if (product.productQuantity) {
-                    <span class="shipping-label__product-detail">
-                    <span class="shipping-label__detail-label">Quantity</span>
-                    <strong>{{ product.productQuantity }}</strong>
-                    </span>
-                  }
-                  @if (product.numberOfPackages !== undefined) {
-                    <span class="shipping-label__product-detail">
-                      <span class="shipping-label__detail-label">Number of Packages</span>
-                      <strong>
-                        {{ product.numberOfPackages }}
-                        {{ product.numberOfPackages === 1 ? 'package' : 'packages' }}
-                      </strong>
-                    </span>
-                  }
-                  @if (product.weight) {
-                    <span class="shipping-label__product-detail">
-                      <span class="shipping-label__detail-label">Weight</span>
-                      <strong>{{ product.weight }}</strong>
-                    </span>
-                  }
-                  @if (product.quality) {
-                    <span class="shipping-label__product-detail">
-                      <span class="shipping-label__detail-label">Quality</span>
-                      <strong>{{ product.quality }}</strong>
-                    </span>
-                  }
-                </div>
-              </div>
-            }
+            <table class="shipping-label__product-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Pack</th>
+                  <th>Qty</th>
+                  <th>Pkgs</th>
+                  <th>Weight</th>
+                  <th>Quality</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (product of parcel.products; track $index) {
+                  <tr class="shipping-label__product">
+                    <td><strong>{{ product.productName }}</strong></td>
+                    <td>{{ product.packagingType }}</td>
+                    <td>{{ product.productQuantity }}</td>
+                    <td>{{ product.numberOfPackages }}</td>
+                    <td>{{ product.weight || '-' }}</td>
+                    <td>{{ product.quality || '-' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
           </section>
         </section>
       }

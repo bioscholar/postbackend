@@ -862,12 +862,12 @@ button {
     page: parcel-shipping-label;
     display: flex !important;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 1.5mm;
+    justify-content: flex-start;
+    gap: 1mm;
     width: 100mm;
     height: 150mm;
-    padding: 4mm;
-    border: 0.25mm solid #d4dee6;
+    padding: 3.5mm;
+    border: 0.2mm solid #d8dde2;
     color: #17324d;
     font-size: 10pt;
     line-height: 1.2;
@@ -885,10 +885,10 @@ button {
   .shipping-label__addresses {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.5mm;
+    gap: 0.8mm;
     min-width: 0;
-    padding-bottom: 1mm;
-    border-bottom: 0.2mm solid #dbe4ea;
+    padding-bottom: 0.8mm;
+    border-bottom: 0.15mm solid #cfd5da;
   }
 
   .print-label--shipping .print-label__sender {
@@ -898,8 +898,8 @@ button {
     gap: 3mm;
     min-width: 0;
     margin: 0;
-    padding-top: 0.8mm;
-    border-top: 0.2mm solid #e6ebef;
+    padding-top: 0.5mm;
+    border-top: 0.15mm solid #cfd5da;
   }
 
   .shipping-label__sender-address {
@@ -913,17 +913,17 @@ button {
   }
 
   .print-label--shipping .print-label__receiver h2 {
-    margin: 0 0 1mm;
-    color: #14877f;
-    font-size: 10pt;
+    margin: 0 0 0.5mm;
+    color: #111;
+    font-size: 11pt;
     font-weight: 700;
     letter-spacing: 0.06em;
   }
 
   .print-label--shipping .print-address__attention {
-    margin: 0 0 0.8mm;
+    margin: 0 0 0.4mm;
     color: #17324d;
-    font-size: 12pt;
+    font-size: 13pt;
     line-height: 1.2;
     font-weight: 700;
   }
@@ -931,38 +931,38 @@ button {
   .print-label--shipping .print-address__line,
   .print-label--shipping .print-address__phone {
     color: #263d52;
-    font-size: 9.5pt;
-    line-height: 1.2;
+    font-size: 10pt;
+    line-height: 1.15;
   }
 
   .print-label--shipping .print-label__sender-title {
-    margin: 0 0 0.8mm;
-    color: #14877f;
-    font-size: 10pt;
+    margin: 0 0 0.4mm;
+    color: #111;
+    font-size: 11pt;
     font-weight: 700;
     letter-spacing: 0.06em;
   }
 
   .print-label--shipping .print-label__company p:not(.print-label__sender-title) {
-    margin: 0.4mm 0 0;
+    margin: 0.2mm 0 0;
     color: #263d52;
-    font-size: 9.5pt;
-    line-height: 1.2;
+    font-size: 10pt;
+    line-height: 1.15;
     overflow-wrap: anywhere;
   }
 
   .shipping-label__products {
     min-width: 0;
     flex: 0 1 auto;
-    padding-top: 1mm;
+    padding-top: 0.5mm;
     overflow: visible;
   }
 
   .shipping-label__courier {
     min-width: 0;
-    padding: 1mm 0;
-    border-top: 0.2mm solid #dbe4ea;
-    border-bottom: 0.2mm solid #dbe4ea;
+    padding: 0.5mm 0;
+    border-top: 0.15mm solid #cfd5da;
+    border-bottom: 0.15mm solid #cfd5da;
     margin: 0;
     color: #263d52;
     font-size: 9pt;
@@ -970,9 +970,9 @@ button {
   }
 
   .shipping-label__courier h2 {
-    margin: 0 0 0.6mm;
+    margin: 0 0 0.3mm;
     color: #17324d;
-    font-size: 9pt;
+    font-size: 10pt;
     font-weight: 700;
     letter-spacing: 0.06em;
   }
@@ -982,8 +982,8 @@ button {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
     gap: 1mm;
     margin: 0;
-    padding: 0.4mm 0;
-    border-bottom: 0.15mm solid #e6ebef;
+    padding: 0.2mm 0;
+    border-bottom: 0;
     color: #263d52;
     font-size: 9pt;
     line-height: 1.2;
@@ -1005,91 +1005,76 @@ button {
   }
 
   .shipping-label__products h2 {
-    margin: 0 0 0.8mm;
-    padding-bottom: 0.6mm;
-    border-bottom: 0.3mm solid #14877f;
+    margin: 0 0 0.4mm;
+    padding-bottom: 0.3mm;
+    border-bottom: 0.15mm solid #111;
     color: #17324d;
-    font-size: 9.5pt;
+    font-size: 10pt;
     letter-spacing: 0.06em;
   }
 
-  .shipping-label__product {
-    display: grid;
-    gap: 0.4mm;
-    margin: 0;
-    padding: 0.8mm 0;
-    border-bottom: 0.2mm solid #dbe4ea;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .shipping-label__product:last-child {
-    margin-bottom: 0;
-  }
-
-  .shipping-label__product-name {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 1mm;
-    margin: 0;
-    color: #17324d;
-    font-size: 10pt;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-  }
-
-  .shipping-label__product-details {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5mm 2mm;
-  }
-
-  .shipping-label__product-detail {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0 0.7mm;
-    min-width: 0;
+  .shipping-label__product-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
     color: #263d52;
     font-size: 8.5pt;
-    line-height: 1.15;
+    line-height: 1.12;
+  }
+
+  .shipping-label__product-table th,
+  .shipping-label__product-table td {
+    padding: 0.45mm 0.55mm;
+    border: 0.12mm solid #cfd5da;
+    text-align: left;
+    vertical-align: top;
     overflow-wrap: anywhere;
   }
 
-  .shipping-label__product-detail .shipping-label__detail-label {
-    color: #53687b;
-    font-size: 8pt;
-  }
-
-  .shipping-label--many-products .shipping-label__product {
-    padding: 0.5mm 0;
-  }
-
-  .shipping-label--many-products .shipping-label__product-name {
-    font-size: 9.5pt;
-  }
-
-  .shipping-label--many-products .shipping-label__product-detail {
-    font-size: 8pt;
-  }
-
-  .shipping-label--many-products .shipping-label__product-detail .shipping-label__detail-label {
+  .shipping-label__product-table th {
+    background: #f2f4f5;
+    color: #111;
     font-size: 7.5pt;
+    font-weight: 700;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
-  .shipping-label--dense-products .shipping-label__product-name {
-    font-size: 8.5pt;
+  .shipping-label__product-table th:first-child,
+  .shipping-label__product-table td:first-child {
+    width: 24%;
   }
 
-  .shipping-label--dense-products .shipping-label__product-details {
-    gap: 0.3mm 1mm;
+  .shipping-label__product-table th:nth-child(2),
+  .shipping-label__product-table td:nth-child(2) {
+    width: 16%;
   }
 
-  .shipping-label--dense-products .shipping-label__product-detail {
-    font-size: 7.5pt;
+  .shipping-label__product-table th:nth-child(3),
+  .shipping-label__product-table td:nth-child(3),
+  .shipping-label__product-table th:nth-child(4),
+  .shipping-label__product-table td:nth-child(4) {
+    width: 13%;
   }
 
-  .shipping-label--dense-products .shipping-label__product-detail .shipping-label__detail-label {
-    font-size: 7pt;
+  .shipping-label__product-table th:nth-child(5),
+  .shipping-label__product-table td:nth-child(5),
+  .shipping-label__product-table th:nth-child(6),
+  .shipping-label__product-table td:nth-child(6) {
+    width: 17%;
+  }
+
+  .shipping-label--many-products .shipping-label__product-table {
+    font-size: 7.8pt;
+  }
+
+  .shipping-label--many-products .shipping-label__product-table th,
+  .shipping-label--many-products .shipping-label__product-table td {
+    padding: 0.35mm 0.45mm;
+  }
+
+  .shipping-label--dense-products .shipping-label__product-table {
+    font-size: 7.2pt;
   }
 
   .print-label__receiver {

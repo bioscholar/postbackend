@@ -195,7 +195,7 @@ describe('CreateParcelComponent API integration', () => {
       'Pouch',
     );
     expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
-      '3 packages',
+      'Pkgs',
     );
     expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
       'Courier Company',
@@ -228,12 +228,11 @@ describe('CreateParcelComponent API integration', () => {
     const printedProducts = Array.from(
       printedLabel?.querySelectorAll('.shipping-label__product') ?? [],
     );
+    expect(printedLabel?.textContent).toContain('Quality');
     expect(printedProducts).toHaveLength(2);
     expect(printedProducts[0].textContent).toContain('Zebrafish');
-    expect(printedProducts[0].textContent).toContain('Quality');
     expect(printedProducts[0].textContent).toContain('A');
     expect(printedProducts[1].textContent).toContain('Algal Sample');
-    expect(printedProducts[1].textContent).toContain('Quality');
     expect(printedProducts[1].textContent).toContain('B');
     expect(printedLabel?.textContent).not.toContain('Sample Invoice');
     const labelSections = Array.from(
