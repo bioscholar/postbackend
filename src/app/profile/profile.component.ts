@@ -8,7 +8,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
 import { ProfileMenuComponent } from '../profile-menu/profile-menu.component';
@@ -33,6 +33,7 @@ export class ProfileComponent implements OnInit {
   private readonly profileService = inject(ProfileService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly auth = inject(AuthService);
 
   protected readonly profile = signal<Profile | null>(null);
@@ -47,7 +48,7 @@ export class ProfileComponent implements OnInit {
   private hasShownLoadedNotification = false;
 
   protected readonly profileForm = this.formBuilder.nonNullable.group({
-    name: ['', Validators.required],
+    name: ['', [Validators.required, Validators.pattern(/\S/)]],
     username: [
       '',
       [Validators.required, Validators.pattern(/^[a-zA-Z0-9._-]+$/)],
@@ -57,6 +58,7 @@ export class ProfileComponent implements OnInit {
       '',
       [Validators.required, Validators.pattern(/^[6-9]\d{9}$/)],
     ],
+    companyName: ['', Validators.maxLength(120)],
   });
 
   protected readonly passwordForm = this.formBuilder.nonNullable.group(
@@ -109,15 +111,25 @@ export class ProfileComponent implements OnInit {
       username: profile.username,
       email: profile.email,
       mobileNumber: profile.mobileNumber,
+      companyName: profile.companyName ?? '',
     });
     this.statusMessage.set('');
     this.isEditing = true;
   }
 
   protected cancelEditing(): void {
+    if (this.saving()) {
+      return;
+    }
     this.isEditing = false;
     this.profileForm.reset();
     this.statusMessage.set('');
+  }
+
+  protected onEditOverlayClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.cancelEditing();
+    }
   }
 
   protected saveChanges(): void {
@@ -139,6 +151,7 @@ export class ProfileComponent implements OnInit {
         username: values.username.trim(),
         email: values.email.trim(),
         mobileNumber: values.mobileNumber.trim(),
+        companyName: values.companyName.trim(),
       })
       .subscribe({
         next: (result) => {
@@ -208,6 +221,15 @@ export class ProfileComponent implements OnInit {
         this.profile.set(profile);
         this.auth.updateProfileIdentity(profile.name, profile.email);
         this.loading.set(false);
+        if (this.route.snapshot.queryParamMap.get('editProfile') === 'true') {
+          this.beginEditing();
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { editProfile: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }
         if (!this.hasShownLoadedNotification) {
           this.hasShownLoadedNotification = true;
           this.notifications.success(

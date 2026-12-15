@@ -65,6 +65,21 @@ describe('ProfileMenuComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/login']);
   });
 
+  it('opens the profile editor from the account dropdown', () => {
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    element.querySelector<HTMLButtonElement>('.profile-trigger')?.click();
+    fixture.detectChanges();
+    element
+      .querySelector<HTMLButtonElement>('.profile-dropdown__actions button:first-child')
+      ?.click();
+    fixture.detectChanges();
+
+    expect(navigate).toHaveBeenCalledWith(['/profile'], {
+      queryParams: { editProfile: 'true' },
+    });
+    expect(element.querySelector('.profile-dropdown')).toBeNull();
+  });
+
   it('closes on Escape and restores focus to the profile trigger', () => {
     const trigger = element.querySelector<HTMLButtonElement>('.profile-trigger');
     trigger?.click();

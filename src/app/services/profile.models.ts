@@ -15,6 +15,7 @@ export interface UpdateProfileRequest {
   username: string;
   email: string;
   mobileNumber: string;
+  companyName: string;
 }
 
 export interface ChangePasswordRequest {

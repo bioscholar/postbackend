@@ -87,18 +87,21 @@ describe('ProfileComponent API integration', () => {
     setField('username', 'updated.admin');
     setField('email', 'updated@example.test');
     setField('mobileNumber', '9123456780');
+    setField('companyName', 'Aroora Biotech');
     element
-      .querySelector<HTMLButtonElement>('.profile-card:not(.profile-password-card) button[type="submit"]')
+      .querySelector<HTMLButtonElement>('.profile-edit-dialog button[type="submit"]')
       ?.click();
     fixture.detectChanges();
 
     const update = http.expectOne(PROFILE_API_URL);
     expect(update.request.method).toBe('PUT');
+    expect(update.request.headers.get('Authorization')).toBe('Bearer test-jwt');
     expect(update.request.body).toEqual({
       name: 'Updated Administrator',
       username: 'updated.admin',
       email: 'updated@example.test',
       mobileNumber: '9123456780',
+      companyName: 'Aroora Biotech',
     });
     update.flush(null, { status: 204, statusText: 'No Content' });
     fixture.detectChanges();
@@ -108,11 +111,13 @@ describe('ProfileComponent API integration', () => {
       username: 'updated.admin',
       email: 'updated@example.test',
       mobileNumber: '9123456780',
+      companyName: 'Aroora Biotech',
     });
     fixture.detectChanges();
 
     expect(element.textContent).toContain('Updated Administrator');
     expect(element.textContent).toContain('updated.admin');
+    expect(element.textContent).toContain('Aroora Biotech');
     expect(notifications.notifications().at(-1)).toMatchObject({
       type: 'success',
       message: 'Profile updated successfully.',
@@ -204,7 +209,7 @@ describe('ProfileComponent API integration', () => {
     setField('email', 'admin@example.test');
     setField('mobileNumber', '9876543210');
     element
-      .querySelector<HTMLButtonElement>('.profile-card:not(.profile-password-card) button[type="submit"]')
+      .querySelector<HTMLButtonElement>('.profile-edit-dialog button[type="submit"]')
       ?.click();
     fixture.detectChanges();
     http.expectOne(PROFILE_API_URL).flush(
@@ -216,6 +221,47 @@ describe('ProfileComponent API integration', () => {
       type: 'error',
       message: 'Username already exists.',
     });
+  });
+
+  it('prepopulates the edit dialog and cancels without changing profile data', () => {
+    http.expectOne(PROFILE_API_URL).flush(profile);
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('.profile-card__actions button')?.click();
+    fixture.detectChanges();
+
+    expect(
+      element.querySelector<HTMLInputElement>('[formControlName="name"]')?.value,
+    ).toBe('Test Administrator');
+    expect(
+      element.querySelector<HTMLInputElement>('[formControlName="companyName"]')?.value,
+    ).toBe('');
+    element
+      .querySelector<HTMLButtonElement>('.profile-edit-dialog__actions .profile-button--secondary')
+      ?.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.profile-edit-dialog')).toBeNull();
+    expect(element.textContent).toContain('Test Administrator');
+    http.expectNone(PROFILE_API_URL);
+  });
+
+  it('blocks invalid profile data before making an update request', () => {
+    http.expectOne(PROFILE_API_URL).flush(profile);
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('.profile-card__actions button')?.click();
+    fixture.detectChanges();
+    setField('email', 'not-an-email');
+    element
+      .querySelector<HTMLButtonElement>('.profile-edit-dialog button[type="submit"]')
+      ?.click();
+    fixture.detectChanges();
+
+    http.expectNone(PROFILE_API_URL);
+    expect(element.querySelector('.profile-edit-dialog')?.textContent).toContain(
+      'Enter a valid email address.',
+    );
   });
 
   function setField(name: string, value: string): void {

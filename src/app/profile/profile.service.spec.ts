@@ -61,6 +61,7 @@ describe('ProfileService', () => {
       username: 'updated.admin',
       email: 'updated@example.test',
       mobileNumber: '9123456780',
+      companyName: 'Aroora Biotech',
     };
     service.updateProfile(update).subscribe();
     const put = http.expectOne(PROFILE_API_URL);

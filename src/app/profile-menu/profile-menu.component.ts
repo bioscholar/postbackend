@@ -43,6 +43,13 @@ export class ProfileMenuComponent {
     void this.router.navigate(['/login']);
   }
 
+  protected editProfile(): void {
+    this.isOpen = false;
+    void this.router.navigate(['/profile'], {
+      queryParams: { editProfile: 'true' },
+    });
+  }
+
   @HostListener('document:click', ['$event'])
   protected closeOnOutsideClick(event: MouseEvent): void {
     if (
