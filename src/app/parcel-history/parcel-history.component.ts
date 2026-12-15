@@ -21,6 +21,10 @@ import { ProfileMenuComponent } from '../profile-menu/profile-menu.component';
 import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
 import {
+  getParcelLabelLogo,
+  type ParcelLabelLogoId,
+} from '../services/parcel-label-logo';
+import {
   ParcelPackagingType,
   ParcelProduct,
   ParcelProductRequest,
@@ -39,18 +43,21 @@ import {
 import {
   formatReceiverAddress,
   ReceiverAddress,
+  SENDER_COMPANY_NAME,
+  senderAddressWithoutCompanyName,
 } from '../create-parcel/parcel-storage.service';
 
-interface HistoryParcel extends ParcelRecord {
+interface HistoryParcel extends Omit<ParcelRecord, 'showLogo' | 'selectedLogo'> {
   senderAddress: string;
   senderMobileNumber: string;
   receiverAddress: ReceiverAddress;
   clientAddress: string;
+  showLogo: boolean;
+  selectedLogo: ParcelLabelLogoId;
 }
 
 type ProductForm = FormGroup<{
   productName: FormControl<string>;
-  quality: FormControl<string>;
   sampleInvoice: FormControl<SampleInvoice>;
   productQuantity: FormControl<string>;
   productType: FormControl<ParcelProductType | null>;
@@ -70,7 +77,12 @@ const REQUIRED_TEXT_VALIDATORS = [Validators.required, Validators.pattern(/\S/)]
 
 @Component({
   selector: 'app-parcel-history',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, ProfileMenuComponent],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    ProfileMenuComponent,
+  ],
   templateUrl: './parcel-history.component.html',
   styleUrls: ['./parcel-history.component.scss'],
 })
@@ -134,7 +146,7 @@ export class ParcelHistoryComponent implements OnInit {
     clientName: ['', Validators.required],
     mobileNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
     receiverAddress: this.formBuilder.nonNullable.group({
-      flatNoDoorNo: ['', Validators.required],
+      flatNoDoorNo: '',
       addressLine1: ['', Validators.required],
       addressLine2: '',
       city: ['', Validators.required],
@@ -165,6 +177,16 @@ export class ParcelHistoryComponent implements OnInit {
     ].sort((first, second) => first.localeCompare(second));
   }
 
+  protected logoFor(id: ParcelLabelLogoId) {
+    return getParcelLabelLogo(id);
+  }
+
+  protected readonly senderCompanyName = SENDER_COMPANY_NAME;
+
+  protected senderAddressForLabel(address: string): string {
+    return senderAddressWithoutCompanyName(address);
+  }
+
   protected get filteredParcels(): HistoryParcel[] {
     return this.parcels().filter((parcel) => {
       const matchesSearch =
@@ -176,10 +198,7 @@ export class ParcelHistoryComponent implements OnInit {
           parcel.clientAddress,
           parcel.companyAddress,
           parcel.parcelCompanyName,
-          ...parcel.products.flatMap((product) => [
-            product.productName,
-            product.quality,
-          ]),
+          ...parcel.products.map((product) => product.productName),
         ].some((value) =>
           value.toLowerCase().includes(this.appliedSearch.toLowerCase()),
         );
@@ -374,10 +393,11 @@ export class ParcelHistoryComponent implements OnInit {
       state: receiverAddress.state.trim(),
       parcelCompanyName: formValue.parcelCompanyName.trim(),
       courierZone: formValue.courierZone.trim(),
+      showLogo: parcelBeingEdited.showLogo,
+      selectedLogo: parcelBeingEdited.selectedLogo,
       parcelDate: formValue.parcelDate,
       products: completeProducts.map((product): ParcelProductRequest => ({
         productName: product.productName.trim(),
-        quality: product.quality.trim(),
         sampleInvoice: product.sampleInvoice,
         productQuantity: product.productQuantity.trim(),
         productType: product.productType,
@@ -594,7 +614,6 @@ export class ParcelHistoryComponent implements OnInit {
   private createProductForm(product?: ParcelProduct): ProductForm {
     return this.formBuilder.nonNullable.group({
       productName: [product?.productName ?? '', REQUIRED_TEXT_VALIDATORS],
-      quality: [product?.quality ?? '', REQUIRED_TEXT_VALIDATORS],
       sampleInvoice: this.formBuilder.nonNullable.control<SampleInvoice>(
         product?.sampleInvoice ?? 'No',
         Validators.required,
@@ -629,7 +648,6 @@ function isCompleteProductValue(
 ): product is CompleteProductFormValue {
   return (
     product.productName.trim().length > 0 &&
-    product.quality.trim().length > 0 &&
     product.productQuantity.trim().length > 0 &&
     product.productType !== null &&
     product.packagingType !== null &&
@@ -655,5 +673,7 @@ function toHistoryParcel(parcel: ParcelRecord): HistoryParcel {
     senderMobileNumber: parcel.companyMobileNumber,
     receiverAddress,
     clientAddress: formatReceiverAddress(receiverAddress),
+    showLogo: parcel.showLogo ?? true,
+    selectedLogo: parcel.selectedLogo ?? 'full',
   };
 }

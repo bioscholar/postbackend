@@ -130,6 +130,60 @@
                   <span class="form-field__error">{{ parcelForm.controls.senderAddress.getError('server') }}</span>
                 }
               </label>
+              <div class="form-field pincode-field">
+                <label for="sender-pin-code">Company PIN Code</label>
+                <input
+                  type="text"
+                  id="sender-pin-code"
+                  inputmode="numeric"
+                  pattern="[0-9]{6}"
+                  maxlength="6"
+                  formControlName="senderPinCode"
+                  autocomplete="postal-code"
+                  placeholder="6-digit PIN code"
+                  (input)="sanitizePinCode($event, 'sender')"
+                  [attr.aria-expanded]="senderPincodeLookup().status === 'results'"
+                  aria-controls="sender-pincode-suggestions"
+                  [attr.aria-invalid]="parcelForm.controls.senderPinCode.touched && parcelForm.controls.senderPinCode.invalid"
+                />
+                @if (parcelForm.controls.senderPinCode.touched && parcelForm.controls.senderPinCode.hasError('pattern')) {
+                  <span class="form-field__error">PIN code must contain exactly 6 digits.</span>
+                }
+                @if (senderPincodeLookup().status === 'loading') {
+                  <span class="pincode-status" role="status">Searching post offices…</span>
+                } @else if (senderPincodeLookup().status === 'empty' || senderPincodeLookup().status === 'error' || senderPincodeLookup().status === 'selected') {
+                  <span class="pincode-status" role="status">{{ senderPincodeLookup().message }}</span>
+                }
+                @if (senderPincodeLookup().status === 'results') {
+                  <ul id="sender-pincode-suggestions" class="pincode-suggestions" role="listbox" aria-label="Matching sender post offices">
+                    @for (office of senderPincodeLookup().offices; track office.postOfficeName + office.district) {
+                      <li role="presentation">
+                        <button
+                          type="button"
+                          role="option"
+                          [attr.aria-selected]="false"
+                          (click)="selectPincodeOffice('sender', office)"
+                        >
+                          <strong>{{ office.postOfficeName }}</strong>
+                          <span>{{ office.district }}, {{ office.state }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+              <label class="form-field">
+                <span>Post Office</span>
+                <input type="text" formControlName="senderPostOffice" autocomplete="address-level3" />
+              </label>
+              <label class="form-field">
+                <span>District</span>
+                <input type="text" formControlName="senderDistrict" autocomplete="address-level2" />
+              </label>
+              <label class="form-field">
+                <span>State</span>
+                <input type="text" formControlName="senderState" autocomplete="address-level1" />
+              </label>
               <label class="form-field">
                 <span>Company Mobile Number</span>
                 <input
@@ -150,6 +204,29 @@
                 } @else if (parcelForm.controls.senderMobileNumber.hasError('server')) {
                   <span class="form-field__error">{{ parcelForm.controls.senderMobileNumber.getError('server') }}</span>
                 }
+              </label>
+            </div>
+          </section>
+
+          <section class="form-section form-section--label-options" aria-labelledby="label-options-heading">
+            <div class="form-section__heading">
+              <h2 id="label-options-heading">Label Print Options</h2>
+            </div>
+            <div class="form-grid form-grid--sender">
+              <label class="form-field">
+                <span>Display Company Logo</span>
+                <select formControlName="showLogo">
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </label>
+              <label class="form-field">
+                <span>Select Logo</span>
+                <select formControlName="selectedLogo">
+                  @for (logo of labelLogos; track logo.id) {
+                    <option [value]="logo.id">{{ logo.label }}</option>
+                  }
+                </select>
               </label>
             </div>
           </section>
@@ -204,19 +281,17 @@
                   formControlName="flatNoDoorNo"
                   autocomplete="address-line1"
                   placeholder="e.g. Flat 4B, Door 12"
-                  required
                   [attr.aria-invalid]="parcelForm.controls.receiverAddress.controls.flatNoDoorNo.touched && parcelForm.controls.receiverAddress.controls.flatNoDoorNo.invalid"
                 />
-                @if (parcelForm.controls.receiverAddress.controls.flatNoDoorNo.touched && parcelForm.controls.receiverAddress.controls.flatNoDoorNo.hasError('required')) {
-                  <span class="form-field__error">Enter the flat or door number.</span>
-                } @else if (parcelForm.controls.receiverAddress.controls.flatNoDoorNo.hasError('server')) {
+                @if (parcelForm.controls.receiverAddress.controls.flatNoDoorNo.hasError('server')) {
                   <span class="form-field__error">{{ parcelForm.controls.receiverAddress.controls.flatNoDoorNo.getError('server') }}</span>
                 }
               </label>
-              <label class="form-field">
-                <span>PIN Code</span>
+              <div class="form-field pincode-field">
+                <label for="receiver-pin-code">PIN Code</label>
                 <input
                   type="text"
+                  id="receiver-pin-code"
                   inputmode="numeric"
                   pattern="[0-9]{6}"
                   maxlength="6"
@@ -224,6 +299,9 @@
                   autocomplete="postal-code"
                   placeholder="6-digit PIN code"
                   required
+                  (input)="sanitizePinCode($event, 'receiver')"
+                  [attr.aria-expanded]="receiverPincodeLookup().status === 'results'"
+                  aria-controls="receiver-pincode-suggestions"
                   [attr.aria-invalid]="parcelForm.controls.receiverAddress.controls.pinCode.touched && parcelForm.controls.receiverAddress.controls.pinCode.invalid"
                 />
                 @if (parcelForm.controls.receiverAddress.controls.pinCode.touched && parcelForm.controls.receiverAddress.controls.pinCode.hasError('required')) {
@@ -233,7 +311,29 @@
                 } @else if (parcelForm.controls.receiverAddress.controls.pinCode.hasError('server')) {
                   <span class="form-field__error">{{ parcelForm.controls.receiverAddress.controls.pinCode.getError('server') }}</span>
                 }
-              </label>
+                @if (receiverPincodeLookup().status === 'loading') {
+                  <span class="pincode-status" role="status">Searching post offices…</span>
+                } @else if (receiverPincodeLookup().status === 'empty' || receiverPincodeLookup().status === 'error' || receiverPincodeLookup().status === 'selected') {
+                  <span class="pincode-status" role="status">{{ receiverPincodeLookup().message }}</span>
+                }
+                @if (receiverPincodeLookup().status === 'results') {
+                  <ul id="receiver-pincode-suggestions" class="pincode-suggestions" role="listbox" aria-label="Matching receiver post offices">
+                    @for (office of receiverPincodeLookup().offices; track office.postOfficeName + office.district) {
+                      <li role="presentation">
+                        <button
+                          type="button"
+                          role="option"
+                          [attr.aria-selected]="false"
+                          (click)="selectPincodeOffice('receiver', office)"
+                        >
+                          <strong>{{ office.postOfficeName }}</strong>
+                          <span>{{ office.district }}, {{ office.state }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
               <label class="form-field form-field--wide">
                 <span>Address Line 1</span>
                 <input
@@ -261,7 +361,7 @@
               </label>
               <div class="form-grid form-grid--location form-field--wide">
                 <label class="form-field">
-                  <span>City</span>
+                  <span>Post Office / City</span>
                   <input
                     type="text"
                     formControlName="city"
@@ -349,18 +449,6 @@
                       />
                       @if (product.controls.productName.touched && product.controls.productName.hasError('required')) {
                         <span class="form-field__error">Enter the product name.</span>
-                      }
-                    </label>
-                    <label class="form-field">
-                      <span>Quality</span>
-                      <input
-                        type="text"
-                        formControlName="quality"
-                        required
-                        [attr.aria-invalid]="product.controls.quality.touched && product.controls.quality.invalid"
-                      />
-                      @if (product.controls.quality.touched && product.controls.quality.hasError('required')) {
-                        <span class="form-field__error">Enter the product quality.</span>
                       }
                     </label>
                     <label class="form-field">
@@ -468,7 +556,6 @@
                       <th scope="col">Packaging</th>
                       <th scope="col">Packages</th>
                       <th scope="col">Weight</th>
-                      <th scope="col">Quality</th>
                       <th scope="col">Sample Invoice</th>
                     </tr>
                   </thead>
@@ -481,7 +568,6 @@
                         <td>{{ product.controls.packagingType.value || '—' }}</td>
                         <td>{{ product.controls.packageCount.value ?? '—' }}</td>
                         <td>{{ product.controls.weight.value ?? '—' }}</td>
-                        <td>{{ product.controls.quality.value || '—' }}</td>
                         <td>{{ product.controls.sampleInvoice.value }}</td>
                       </tr>
                     }
@@ -610,6 +696,7 @@
       @if (savedParcel; as parcel) {
         <section
           class="print-label print-label--shipping"
+          [class.print-label--no-logo]="!parcel.showLogo"
           [class.shipping-label--many-products]="parcel.products.length > 3"
           [class.shipping-label--dense-products]="parcel.products.length > 6"
           aria-label="Saved parcel shipping label"
@@ -635,14 +722,20 @@
               <p class="print-address__phone">Ph: {{ parcel.mobileNumber }}</p>
             </section>
             <header class="print-label__sender">
-              <img
-                class="print-label__logo"
-                src="/aroora-logo.png"
-                alt="Aroora company logo"
-              />
+              @if (parcel.showLogo) {
+                <div class="print-label__logo-frame">
+                  <img
+                    class="print-label__logo"
+                    [class.print-label__logo--wordmark]="logoFor(parcel.selectedLogo).variant === 'wordmark'"
+                    [src]="logoFor(parcel.selectedLogo).src"
+                    alt="Aroora company logo"
+                  />
+                </div>
+              }
               <div class="print-label__company">
                 <p class="print-label__sender-title">FROM</p>
-                <p class="shipping-label__sender-address">{{ parcel.senderAddress }}</p>
+                <p><strong class="shipping-label__company-name">{{ senderCompanyName }}</strong></p>
+                <p class="shipping-label__sender-address">{{ senderAddressForLabel(parcel.senderAddress) }}</p>
                 <p>Ph: {{ parcel.senderMobileNumber }}</p>
               </div>
             </header>
@@ -663,12 +756,11 @@
             <table class="shipping-label__product-table">
               <thead>
                 <tr>
-                  <th>Product</th>
-                  <th>Pack</th>
-                  <th>Qty</th>
-                  <th>Pkgs</th>
+                  <th>Product Name</th>
+                  <th>Packaging Type</th>
+                  <th>Quantity</th>
+                  <th>Number of Packages</th>
                   <th>Weight</th>
-                  <th>Quality</th>
                 </tr>
               </thead>
               <tbody>
@@ -679,7 +771,6 @@
                     <td>{{ product.productQuantity }}</td>
                     <td>{{ product.packageCount }}</td>
                     <td>{{ product.weight ?? '-' }}</td>
-                    <td>{{ product.quality || '-' }}</td>
                   </tr>
                 }
               </tbody>

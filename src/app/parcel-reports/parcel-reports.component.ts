@@ -27,7 +27,6 @@ interface ParcelReportRow {
   city: string;
   district: string;
   productName: string;
-  quality: string;
   sampleInvoice: string;
   parcelCompanyName: string;
 }
@@ -244,7 +243,6 @@ function toReportRows(parcel: ParcelRecord): ParcelReportRow[] {
     city: parcel.city,
     district: parcel.district,
     productName: product.productName,
-    quality: product.quality,
     sampleInvoice: product.sampleInvoice,
     parcelCompanyName: parcel.parcelCompanyName,
   }));

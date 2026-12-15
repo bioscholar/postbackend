@@ -5,7 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AUTH_SESSION_STORAGE_KEY } from '../auth/auth.service';
+import { API_BASE_URL, AUTH_SESSION_STORAGE_KEY } from '../auth/auth.service';
 import { authInterceptor } from '../auth/auth.interceptor';
 import { NotificationService } from '../notifications/notification.service';
 import { PARCELS_API_URL } from '../services/parcel.service';
@@ -52,6 +52,154 @@ describe('CreateParcelComponent API integration', () => {
     sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
   });
 
+  it('shows the default logo Yes/No selector under Sender Address before saving', () => {
+    const optionsSection = element.querySelector(
+      '.form-section--label-options',
+    );
+    const visibility = optionsSection?.querySelector<HTMLSelectElement>(
+      '[formControlName="showLogo"]',
+    );
+    const logo = optionsSection?.querySelector<HTMLSelectElement>(
+      '[formControlName="selectedLogo"]',
+    );
+
+    expect(optionsSection?.textContent).toContain('Label Print Options');
+    expect(visibility?.value).toBe('yes');
+    expect(logo?.value).toBe('full');
+    expect(logo?.disabled).toBe(false);
+
+    if (!visibility || !logo) {
+      throw new Error('Logo selection fields were not rendered.');
+    }
+    visibility.value = 'no';
+    visibility.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(logo.disabled).toBe(true);
+
+    visibility.value = 'yes';
+    visibility.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(logo.disabled).toBe(false);
+    expect(logo.options.length).toBe(3);
+  });
+
+  it('looks up sender and receiver PIN codes and fills only the selected postal fields', () => {
+    const senderAddress = element.querySelector<HTMLTextAreaElement>(
+      '[formControlName="senderAddress"]',
+    )?.value;
+    setField('senderPinCode', '63740a6', 0, false);
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '[formControlName="senderPinCode"]',
+      )?.value,
+    ).toBe('637406');
+
+    const senderRequest = http.expectOne(
+      `${API_BASE_URL}/address/pincode/637406`,
+    );
+    expect(senderRequest.request.method).toBe('GET');
+    senderRequest.flush([
+      { postOfficeName: 'Namagiripettai', district: 'Namakkal', state: 'Tamil Nadu' },
+      { postOfficeName: 'Rasipuram', district: 'Namakkal', state: 'Tamil Nadu' },
+    ]);
+    fixture.detectChanges();
+
+    const senderOptions = element.querySelectorAll<HTMLButtonElement>(
+      '#sender-pincode-suggestions button',
+    );
+    expect(senderOptions).toHaveLength(2);
+    expect(senderOptions[1].textContent).toContain('Rasipuram');
+    senderOptions[1].click();
+    fixture.detectChanges();
+
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '[formControlName="senderPostOffice"]',
+      )?.value,
+    ).toBe('Rasipuram');
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '[formControlName="senderDistrict"]',
+      )?.value,
+    ).toBe('Namakkal');
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '[formControlName="senderState"]',
+      )?.value,
+    ).toBe('Tamil Nadu');
+    expect(
+      element.querySelector<HTMLTextAreaElement>(
+        '[formControlName="senderAddress"]',
+      )?.value,
+    ).toBe(senderAddress);
+
+    setField('addressLine1', 'Manually entered street');
+    setField('flatNoDoorNo', 'Suite 8');
+    setField('pinCode', '600020', 0, false);
+    const receiverRequest = http.expectOne(
+      `${API_BASE_URL}/address/pincode/600020`,
+    );
+    receiverRequest.flush([
+      { postOfficeName: 'Adyar', district: 'Chennai', state: 'Tamil Nadu' },
+    ]);
+    fixture.detectChanges();
+    element
+      .querySelector<HTMLButtonElement>(
+        '#receiver-pincode-suggestions button',
+      )
+      ?.click();
+    fixture.detectChanges();
+
+    expect(
+      element.querySelector<HTMLInputElement>('[formControlName="city"]')
+        ?.value,
+    ).toBe('Adyar');
+    expect(
+      element.querySelector<HTMLInputElement>('[formControlName="district"]')
+        ?.value,
+    ).toBe('Chennai');
+    expect(
+      element.querySelector<HTMLInputElement>('[formControlName="state"]')
+        ?.value,
+    ).toBe('Tamil Nadu');
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '[formControlName="addressLine1"]',
+      )?.value,
+    ).toBe('Manually entered street');
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '[formControlName="flatNoDoorNo"]',
+      )?.value,
+    ).toBe('Suite 8');
+
+    setField('pinCode', '999999', 0, false);
+    http
+      .expectOne(`${API_BASE_URL}/address/pincode/999999`)
+      .flush([]);
+    fixture.detectChanges();
+    expect(element.textContent).toContain(
+      'No post offices found for this PIN code.',
+    );
+    expect(
+      element.querySelector<HTMLInputElement>('[formControlName="city"]')
+        ?.value,
+    ).toBe('');
+    expect(
+      element.querySelector<HTMLInputElement>('[formControlName="district"]')
+        ?.value,
+    ).toBe('');
+    expect(
+      element.querySelector<HTMLInputElement>('[formControlName="state"]')
+        ?.value,
+    ).toBe('');
+    expect(
+      element.querySelector<HTMLInputElement>(
+        '[formControlName="addressLine1"]',
+      )?.value,
+    ).toBe('Manually entered street');
+  });
+
   it('posts the flattened parcel DTO with multiple products and reports the generated number', () => {
     setField('clientName', 'Test Client');
     setField('mobileNumber', '9876543211');
@@ -62,8 +210,8 @@ describe('CreateParcelComponent API integration', () => {
     setField('city', 'Rasipuram');
     setField('district', 'Namakkal');
     setField('state', 'Tamil Nadu');
+    setField('selectedLogo', 'wordmark');
     setField('productName', 'Zebrafish');
-    setField('quality', 'A');
     setField('sampleInvoice', 'Yes');
     setField('productQuantity', '2 cans');
     setField('productType', 'Liquid');
@@ -73,7 +221,6 @@ describe('CreateParcelComponent API integration', () => {
     element.querySelector<HTMLButtonElement>('.form-actions--add button')?.click();
     fixture.detectChanges();
     setField('productName', 'Algal Sample', 1);
-    setField('quality', 'B', 1);
     setField('sampleInvoice', 'No', 1);
     setField('productQuantity', '5 g', 1);
     setField('productType', 'Powder', 1);
@@ -120,11 +267,12 @@ describe('CreateParcelComponent API integration', () => {
       state: 'Tamil Nadu',
       parcelCompanyName: 'Professional Couriers',
       courierZone: 'South Tamil Nadu',
+      showLogo: true,
+      selectedLogo: 'wordmark',
       parcelDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       products: [
         {
           productName: 'Zebrafish',
-          quality: 'A',
           sampleInvoice: 'Yes',
           productQuantity: '2 cans',
           productType: 'Liquid',
@@ -134,7 +282,6 @@ describe('CreateParcelComponent API integration', () => {
         },
         {
           productName: 'Algal Sample',
-          quality: 'B',
           sampleInvoice: 'No',
           productQuantity: '5 g',
           productType: 'Powder',
@@ -158,6 +305,8 @@ describe('CreateParcelComponent API integration', () => {
         'state',
         'parcelCompanyName',
         'courierZone',
+        'showLogo',
+        'selectedLogo',
         'parcelDate',
         'products',
       ].sort(),
@@ -195,7 +344,7 @@ describe('CreateParcelComponent API integration', () => {
       'Pouch',
     );
     expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
-      'Pkgs',
+      'Number of Packages',
     );
     expect(element.querySelector('.print-label--shipping')?.textContent).toContain(
       'Courier Company',
@@ -222,18 +371,32 @@ describe('CreateParcelComponent API integration', () => {
       'Probiotic',
     );
     expect(element.querySelector('.print-label--shipping .print-label__logo')).not.toBeNull();
+    expect(
+      element
+        .querySelector('.print-label--shipping .print-label__logo')
+        ?.getAttribute('src'),
+    ).toBe('/aroora-logo.webp');
     const printedLabel = element.querySelector('.print-label--shipping');
     expect(printedLabel?.querySelector('.shipping-label__parcel-number')).toBeNull();
     expect(printedLabel?.textContent).not.toContain('PCL-2026-042');
     const printedProducts = Array.from(
       printedLabel?.querySelectorAll('.shipping-label__product') ?? [],
     );
-    expect(printedLabel?.textContent).toContain('Quality');
+    expect(
+      Array.from(
+        printedLabel?.querySelectorAll('.shipping-label__product-table th') ?? [],
+      ).map((heading) => heading.textContent?.trim()),
+    ).toEqual([
+      'Product Name',
+      'Packaging Type',
+      'Quantity',
+      'Number of Packages',
+      'Weight',
+    ]);
+    expect(printedLabel?.textContent).not.toContain('Quality');
     expect(printedProducts).toHaveLength(2);
     expect(printedProducts[0].textContent).toContain('Zebrafish');
-    expect(printedProducts[0].textContent).toContain('A');
     expect(printedProducts[1].textContent).toContain('Algal Sample');
-    expect(printedProducts[1].textContent).toContain('B');
     expect(printedLabel?.textContent).not.toContain('Sample Invoice');
     const labelSections = Array.from(
       element.querySelectorAll(
@@ -330,6 +493,34 @@ describe('CreateParcelComponent API integration', () => {
     );
   });
 
+  it('creates a parcel with an empty optional flat or door number', () => {
+    fillRequiredFields();
+    setField('flatNoDoorNo', '');
+    fixture.detectChanges();
+
+    const flatNoDoorNo = element.querySelector<HTMLInputElement>(
+      '[formControlName="flatNoDoorNo"]',
+    );
+    expect(flatNoDoorNo?.required).toBe(false);
+    expect(element.textContent).not.toContain('Enter the flat or door number.');
+
+    element
+      .querySelector<HTMLButtonElement>('.form-actions--save button[type="submit"]')
+      ?.click();
+    fixture.detectChanges();
+
+    const request = http.expectOne(PARCELS_API_URL);
+    expect(request.request.body.flatNoDoorNo).toBe('');
+    request.flush({ id: 43, parcelNumber: 'PCL-2026-043' });
+    fixture.detectChanges();
+
+    const receiver = element.querySelector('.print-label__receiver');
+    expect(receiver?.textContent).toContain('Attur Main Road');
+    expect(receiver?.textContent).not.toContain('null');
+    expect(receiver?.textContent).not.toContain('undefined');
+    expect(receiver?.querySelectorAll('.print-address__line')).toHaveLength(2);
+  });
+
   it('uses a manual courier zone and resets it when the courier changes', () => {
     setField('parcelCompanyName', 'Courier North');
     setField('courierZone', 'Zone Alpha');
@@ -367,7 +558,6 @@ describe('CreateParcelComponent API integration', () => {
     setField('district', 'Namakkal');
     setField('state', 'Tamil Nadu');
     setField('productName', 'Zebrafish');
-    setField('quality', 'A');
     setField('productQuantity', '2');
     setField('productType', 'Solid');
     setField('packagingType', 'Box');
@@ -375,7 +565,12 @@ describe('CreateParcelComponent API integration', () => {
     setField('courierZone', 'Central Tamil Nadu');
   }
 
-  function setField(name: string, value: string, index = 0): void {
+  function setField(
+    name: string,
+    value: string,
+    index = 0,
+    completePincodeLookup = true,
+  ): void {
     const field = element.querySelectorAll(`[formControlName="${name}"]`)[index];
     if (
       !(field instanceof HTMLInputElement ||
@@ -391,6 +586,15 @@ describe('CreateParcelComponent API integration', () => {
         bubbles: true,
       }),
     );
+    if (
+      completePincodeLookup &&
+      (name === 'pinCode' || name === 'senderPinCode') &&
+      /^\d{6}$/.test(field.value)
+    ) {
+      http
+        .expectOne(`${API_BASE_URL}/address/pincode/${field.value}`)
+        .flush([]);
+    }
     fixture.detectChanges();
   }
 });

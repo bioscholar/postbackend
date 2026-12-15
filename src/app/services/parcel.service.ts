@@ -3,6 +3,10 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '../auth/auth.service';
 import { ApiMutationResult, extractSuccessMessage } from './api-response';
+import {
+  isParcelLabelLogoId,
+  type ParcelLabelLogoId,
+} from './parcel-label-logo';
 
 export type SampleInvoice = 'Yes' | 'No';
 export type ParcelProductType = 'Liquid' | 'Solid' | 'Powder' | 'Other';
@@ -16,7 +20,6 @@ export type ParcelPackagingType =
 
 export interface ParcelProduct {
   productName: string;
-  quality: string;
   sampleInvoice: SampleInvoice;
   productQuantity?: string;
   productType?: ParcelProductType;
@@ -27,7 +30,6 @@ export interface ParcelProduct {
 
 export interface ParcelProductRequest {
   productName: string;
-  quality: string;
   sampleInvoice: SampleInvoice;
   productQuantity: string;
   productType: ParcelProductType;
@@ -50,16 +52,20 @@ export interface ParcelRequest {
   state: string;
   parcelCompanyName: string;
   courierZone?: string;
+  showLogo?: boolean;
+  selectedLogo?: ParcelLabelLogoId;
   parcelDate: string;
   products: ParcelProduct[];
 }
 
 type ParcelMutationRequest = Omit<
   ParcelRequest,
-  'courierZone' | 'products'
+  'courierZone' | 'products' | 'showLogo' | 'selectedLogo'
 > & {
   courierZone: string;
   products: ParcelProductRequest[];
+  showLogo: boolean;
+  selectedLogo: ParcelLabelLogoId;
 };
 export type CreateParcelRequest = ParcelMutationRequest;
 export type UpdateParcelRequest = ParcelMutationRequest;
@@ -180,6 +186,12 @@ function parseParcel(value: unknown): ParcelRecord {
   const mobileNumber = readString(record, 'mobileNumber');
   const parcelCompanyName = readString(record, 'parcelCompanyName');
   const courierZone = readOptionalString(record, 'courierZone');
+  const showLogo = readOptionalBoolean(record, 'showLogo');
+  const selectedLogo = readOptionalChoice(
+    record,
+    'selectedLogo',
+    isParcelLabelLogoId,
+  );
   const parcelDate = readString(record, 'parcelDate', 'sentDate', 'registrationDate');
   const products = parseProducts(record['products']);
   const address = readAddress(record);
@@ -193,6 +205,8 @@ function parseParcel(value: unknown): ParcelRecord {
     mobileNumber === null ||
     parcelCompanyName === null ||
     courierZone === null ||
+    showLogo === null ||
+    selectedLogo === null ||
     parcelDate === null ||
     !address ||
     !products
@@ -210,6 +224,8 @@ function parseParcel(value: unknown): ParcelRecord {
     ...address,
     parcelCompanyName,
     ...(courierZone === undefined ? {} : { courierZone }),
+    ...(showLogo === undefined ? {} : { showLogo }),
+    ...(selectedLogo === undefined ? {} : { selectedLogo }),
     parcelDate,
     products,
   };
@@ -282,7 +298,6 @@ function parseProducts(value: unknown): ParcelProduct[] | null {
       return null;
     }
     const productName = readString(item, 'productName');
-    const quality = readString(item, 'quality');
     const sampleInvoice = item['sampleInvoice'];
     const productQuantity = readOptionalString(item, 'productQuantity');
     const productType = readOptionalChoice(
@@ -299,7 +314,6 @@ function parseProducts(value: unknown): ParcelProduct[] | null {
     const weight = readOptionalString(item, 'weight');
     if (
       productName === null ||
-      quality === null ||
       (sampleInvoice !== 'Yes' && sampleInvoice !== 'No') ||
       productQuantity === null ||
       productType === null ||
@@ -315,7 +329,6 @@ function parseProducts(value: unknown): ParcelProduct[] | null {
     }
     products.push({
       productName,
-      quality,
       sampleInvoice,
       ...(productQuantity === undefined ? {} : { productQuantity }),
       ...(productType === undefined ? {} : { productType }),
@@ -336,6 +349,17 @@ function readOptionalString(
     return undefined;
   }
   return typeof value === 'string' ? value : null;
+}
+
+function readOptionalBoolean(
+  record: Record<string, unknown>,
+  key: string,
+): boolean | undefined | null {
+  const value = record[key];
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  return typeof value === 'boolean' ? value : null;
 }
 
 function readOptionalChoice<T extends string>(

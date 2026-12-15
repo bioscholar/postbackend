@@ -242,7 +242,7 @@ const parcel: ParcelRecord = {
   parcelCompanyName: 'Professional Couriers',
   parcelDate: '2026-12-11',
   products: [
-    { productName: 'Zebrafish', quality: 'A', sampleInvoice: 'Yes' },
-    { productName: 'Algal Sample', quality: 'B', sampleInvoice: 'No' },
+    { productName: 'Zebrafish', sampleInvoice: 'Yes' },
+    { productName: 'Algal Sample', sampleInvoice: 'No' },
   ],
 };

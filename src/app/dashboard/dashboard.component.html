@@ -163,17 +163,6 @@
                   <option value="No">No</option>
                 </select>
               </label>
-              <label class="form-field">
-                <span>Quality</span>
-                <input
-                  type="text"
-                  formControlName="quality"
-                  [attr.aria-invalid]="parcelForm.controls.quality.touched && parcelForm.controls.quality.invalid"
-                />
-                @if (parcelForm.controls.quality.touched && parcelForm.controls.quality.hasError('required')) {
-                  <span class="form-field__error">Enter the quality.</span>
-                }
-              </label>
             </div>
           </section>
 

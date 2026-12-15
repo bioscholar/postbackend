@@ -26,7 +26,6 @@ export class DashboardComponent {
     mobileNumber: ['', Validators.required],
     product: ['', Validators.required],
     sampleInvoice: ['No'],
-    quality: ['', Validators.required],
     parcelCompanyName: ['', Validators.required],
   });
 

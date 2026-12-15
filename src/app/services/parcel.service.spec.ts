@@ -151,11 +151,12 @@ const createRequest: CreateParcelRequest = {
   state: 'Tamil Nadu',
   parcelCompanyName: 'Professional Couriers',
   courierZone: 'South Tamil Nadu',
+  showLogo: true,
+  selectedLogo: 'full' as const,
   parcelDate: '2026-12-11',
   products: [
     {
       productName: 'Zebrafish',
-      quality: 'A',
       sampleInvoice: 'Yes' as const,
       productQuantity: '2',
       productType: 'Liquid' as const,
@@ -182,11 +183,12 @@ const apiParcel = {
   state: 'Tamil Nadu',
   parcelCompanyName: 'Professional Couriers',
   courierZone: 'South Tamil Nadu',
+  showLogo: true,
+  selectedLogo: 'full' as const,
   parcelDate: '2026-12-11',
   products: [
     {
       productName: 'Zebrafish',
-      quality: 'A',
       sampleInvoice: 'Yes' as const,
       productQuantity: '2',
       productType: 'Liquid' as const,

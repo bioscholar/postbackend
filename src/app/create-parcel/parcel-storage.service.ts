@@ -4,10 +4,23 @@ import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 export type SampleInvoice = 'Yes' | 'No';
 
 export const DEFAULT_SENDER_MOBILE_NUMBER = '8925444005';
+export const SENDER_COMPANY_NAME = 'AROORA BIOTECH PRIVATE LIMITED';
+
+export function senderAddressWithoutCompanyName(address: string): string {
+  const trimmedAddress = address.trimStart();
+  const remainder = trimmedAddress.slice(SENDER_COMPANY_NAME.length);
+  if (
+    !trimmedAddress.toUpperCase().startsWith(SENDER_COMPANY_NAME) ||
+    (remainder.length > 0 && !/^[\s,:-]/.test(remainder))
+  ) {
+    return address;
+  }
+
+  return remainder.replace(/^[\s,:-]+/, '').trimStart();
+}
 
 export interface ParcelProduct {
   productName: string;
-  quality: string;
   sampleInvoice: SampleInvoice;
 }
 
@@ -121,7 +134,8 @@ export class ParcelStorageService {
         records.push(normalized);
         hasMigratedRecords ||=
           !isReceiverAddress(record['receiverAddress']) ||
-          typeof record['senderMobileNumber'] !== 'string';
+          typeof record['senderMobileNumber'] !== 'string' ||
+          hasLegacyProductQuality(record);
         continue;
       }
 
@@ -171,6 +185,10 @@ function normalizeParcelRecord(parcel: ParcelDraft): ParcelDraft;
 function normalizeParcelRecord(parcel: ParcelDraft): ParcelDraft {
   return {
     ...parcel,
+    products: parcel.products.map(({ productName, sampleInvoice }) => ({
+      productName,
+      sampleInvoice,
+    })),
     senderMobileNumber:
       typeof parcel.senderMobileNumber === 'string'
         ? parcel.senderMobileNumber
@@ -216,8 +234,17 @@ function isParcelProduct(value: unknown): value is ParcelProduct {
 
   return (
     typeof value['productName'] === 'string' &&
-    typeof value['quality'] === 'string' &&
     (value['sampleInvoice'] === 'Yes' || value['sampleInvoice'] === 'No')
+  );
+}
+
+function hasLegacyProductQuality(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    Array.isArray(value['products']) &&
+    value['products'].some(
+      (product) => isObject(product) && 'quality' in product,
+    )
   );
 }
 

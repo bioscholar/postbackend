@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   ParcelDraft,
   ParcelStorageService,
+  senderAddressWithoutCompanyName,
 } from './parcel-storage.service';
 
 const STORAGE_KEY = 'aroora.parcel-management.parcels.v1';
@@ -13,6 +14,22 @@ describe('ParcelStorageService', () => {
     localStorage.clear();
     TestBed.configureTestingModule({});
     storage = TestBed.inject(ParcelStorageService);
+  });
+
+  it('removes the sender company prefix from the address while preserving the address text', () => {
+    expect(
+      senderAddressWithoutCompanyName(
+        'AROORA BIOTECH PRIVATE LIMITED\n\n61/2A, Attur Main Road',
+      ),
+    ).toBe('61/2A, Attur Main Road');
+    expect(
+      senderAddressWithoutCompanyName('AROORA BIOTECH PRIVATE LIMITED, Rasipuram'),
+    ).toBe('Rasipuram');
+  });
+
+  it('leaves addresses without the Aroora company prefix unchanged', () => {
+    const address = 'Another Company, 61/2A Attur Main Road';
+    expect(senderAddressWithoutCompanyName(address)).toBe(address);
   });
 
   it('updates a saved parcel without changing its ID or creating a duplicate', () => {
@@ -65,6 +82,29 @@ describe('ParcelStorageService', () => {
       .toEqual(migrated.receiverAddress);
   });
 
+  it('removes legacy quality data while preserving saved products', () => {
+    const legacy = createParcel();
+    const oldRecord = {
+      ...legacy,
+      id: 'legacy-quality-id',
+      products: legacy.products.map((product) => ({
+        ...product,
+        quality: 'Legacy value',
+      })),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([oldRecord]));
+
+    const migrated = storage.list();
+    const storedProduct = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) ?? '[]',
+    )[0].products[0];
+
+    expect(migrated[0].products).toEqual([
+      { productName: 'Research Sample', sampleInvoice: 'No' },
+    ]);
+    expect(storedProduct).not.toHaveProperty('quality');
+  });
+
   function createParcel(): ParcelDraft {
     return {
       senderAddress: 'AROORA BIOTECH PRIVATE LIMITED, Rasipuram',
@@ -84,7 +124,6 @@ describe('ParcelStorageService', () => {
       products: [
         {
           productName: 'Research Sample',
-          quality: 'High',
           sampleInvoice: 'No',
         },
       ],

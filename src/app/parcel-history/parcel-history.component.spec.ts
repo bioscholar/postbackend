@@ -64,7 +64,7 @@ describe('ParcelHistoryComponent API integration', () => {
     expect(element.textContent).toContain('Rasipuram');
     expect(element.textContent).toContain('Namakkal');
     expect(element.textContent).toContain('Zebrafish');
-    expect(element.textContent).toContain('Quality: A');
+    expect(element.textContent).not.toContain('Quality');
 
     setField('search', 'Sample');
     element.querySelector<HTMLButtonElement>('.history-filter__apply')?.click();
@@ -156,7 +156,6 @@ describe('ParcelHistoryComponent API integration', () => {
     setField('district', 'Chennai');
     setField('state', 'Tamil Nadu');
     setField('productName', 'Updated Sample');
-    setField('quality', 'Premium');
     setField('sampleInvoice', 'Yes');
     setField('productQuantity', '3 units');
     setField('numberOfPackages', '4');
@@ -191,11 +190,12 @@ describe('ParcelHistoryComponent API integration', () => {
       state: 'Tamil Nadu',
       parcelCompanyName: 'Updated Courier',
       courierZone: 'Central Tamil Nadu',
+      showLogo: true,
+      selectedLogo: 'full',
       parcelDate: '2026-12-12',
       products: [
         {
           productName: 'Updated Sample',
-          quality: 'Premium',
           sampleInvoice: 'Yes',
           productQuantity: '3 units',
           productType: 'Liquid',
@@ -341,8 +341,11 @@ describe('ParcelHistoryComponent API integration', () => {
       sender?.querySelector('.print-label__sender-title')?.textContent?.trim(),
     ).toBe('FROM');
     expect(sender?.querySelector('.print-label__logo')).not.toBeNull();
+    expect(
+      sender?.querySelector('.shipping-label__company-name')?.textContent?.trim(),
+    ).toBe('AROORA BIOTECH PRIVATE LIMITED');
     expect(sender?.querySelector('.shipping-label__sender-address')?.textContent)
-      .toContain(parcel.companyAddress);
+      .not.toContain('AROORA BIOTECH PRIVATE LIMITED');
     expect(sender?.textContent).toContain('8925444005');
     expect(sender?.textContent).not.toContain('No 61/2A, Attur Main Road');
     const printLabel = element.querySelector('.print-label--shipping');
@@ -357,15 +360,26 @@ describe('ParcelHistoryComponent API integration', () => {
     expect(printLabel?.textContent).toContain('Zebrafish');
     expect(printLabel?.textContent).toContain('Can');
     expect(printLabel?.textContent).toContain('2 cans');
-    expect(printLabel?.textContent).toContain('Pkgs');
-    expect(printLabel?.textContent).toContain('Quality');
-    expect(printLabel?.textContent).toContain('A');
+    expect(printLabel?.textContent).toContain('Number of Packages');
+    expect(printLabel?.textContent).not.toContain('Quality');
     expect(printLabel?.textContent).toContain('Weight');
     expect(printLabel?.textContent).toContain('1.5');
     expect(printLabel?.textContent).not.toContain('Sample Invoice');
     expect(printLabel?.querySelectorAll('.shipping-label__product')).toHaveLength(1);
     expect(printLabel?.textContent).not.toContain('AKR');
     expect(printLabel?.textContent).not.toContain('Probiotic – 2 can');
+    expect(element.querySelector('.label-options')).toBeNull();
+    expect(
+      Array.from(
+        printLabel?.querySelectorAll('.shipping-label__product-table th') ?? [],
+      ).map((heading) => heading.textContent?.trim()),
+    ).toEqual([
+      'Product Name',
+      'Packaging Type',
+      'Quantity',
+      'Number of Packages',
+      'Weight',
+    ]);
     const labelSections = Array.from(
       element.querySelectorAll(
         '.shipping-label__addresses > *, .shipping-label__courier, .shipping-label__products',
@@ -377,7 +391,6 @@ describe('ParcelHistoryComponent API integration', () => {
       'shipping-label__courier',
       'shipping-label__products',
     ]);
-    expect(element.querySelector('.print-label__logo')).not.toBeNull();
     try {
       await vi.waitFor(() => expect(print).toHaveBeenCalledOnce());
     } finally {
@@ -391,6 +404,23 @@ describe('ParcelHistoryComponent API integration', () => {
         Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
       }
     }
+  });
+
+  it('uses the saved parcel logo preferences when printing history records', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    http.expectOne(PARCELS_API_URL).flush([
+      { ...parcel, showLogo: false, selectedLogo: 'symbol' },
+    ]);
+    fixture.detectChanges();
+
+    expect(element.querySelector('.label-options')).toBeNull();
+    element.querySelector<HTMLButtonElement>('.history-action--print')?.click();
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(print).toHaveBeenCalledOnce());
+
+    const label = element.querySelector('.print-label--shipping');
+    expect(label?.classList.contains('print-label--no-logo')).toBe(true);
+    expect(label?.querySelector('.print-label__logo-frame')).toBeNull();
   });
 
   function setField(name: string, value: string): void {
@@ -437,11 +467,12 @@ const parcel: ParcelRecord = {
   state: 'Tamil Nadu',
   parcelCompanyName: 'Professional Couriers',
   courierZone: 'Rasipuram',
+  showLogo: true,
+  selectedLogo: 'full',
   parcelDate: '2026-12-11',
   products: [
     {
       productName: 'Zebrafish',
-      quality: 'A',
       sampleInvoice: 'No',
       productQuantity: '2 cans',
       productType: 'Liquid',

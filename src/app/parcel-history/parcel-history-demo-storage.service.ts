@@ -24,7 +24,11 @@ export class ParcelHistoryDemoStorageService {
       return cloneParcels(DEMO_PARCELS);
     }
 
-    return parseParcels(saved);
+    const records = parseParcels(saved);
+    if (JSON.stringify(records) !== saved) {
+      this.write(records);
+    }
+    return records;
   }
 
   update(id: string, parcel: ParcelDraft): DemoParcel {
@@ -86,6 +90,10 @@ function parseParcels(saved: string): DemoParcel[] {
   return parsed.map((record) =>
     ({
       ...record,
+      products: record.products.map(({ productName, sampleInvoice }) => ({
+        productName,
+        sampleInvoice,
+      })),
       senderMobileNumber:
         typeof record.senderMobileNumber === 'string'
           ? record.senderMobileNumber
@@ -158,7 +166,6 @@ function isDemoProduct(value: unknown): boolean {
   const product = value as Record<string, unknown>;
   return (
     typeof product['productName'] === 'string' &&
-    typeof product['quality'] === 'string' &&
     (product['sampleInvoice'] === 'Yes' || product['sampleInvoice'] === 'No')
   );
 }

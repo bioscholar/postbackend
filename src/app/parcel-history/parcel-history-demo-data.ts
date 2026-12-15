@@ -19,8 +19,8 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010001',
     clientAddress: '14, Green Park Road, Adyar, Chennai, Tamil Nadu – 600020.',
     products: [
-      { productName: 'Microbial Culture Sample', quality: '2 × 10 mL', sampleInvoice: 'Yes' },
-      { productName: 'Sterile Media', quality: '500 mL', sampleInvoice: 'No' },
+      { productName: 'Microbial Culture Sample', sampleInvoice: 'Yes' },
+      { productName: 'Sterile Media', sampleInvoice: 'No' },
     ],
     parcelCompanyName: 'Blue Dart',
   },
@@ -32,7 +32,7 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010002',
     clientAddress: '8, First Main Road, Anna Nagar, Madurai, Tamil Nadu – 625020.',
     products: [
-      { productName: 'Enzyme Reference Sample', quality: '5 g', sampleInvoice: 'Yes' },
+      { productName: 'Enzyme Reference Sample', sampleInvoice: 'Yes' },
     ],
     parcelCompanyName: 'DTDC',
   },
@@ -44,9 +44,9 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010003',
     clientAddress: '22, Lake View Street, Peelamedu, Coimbatore, Tamil Nadu – 641004.',
     products: [
-      { productName: 'Water Quality Sample', quality: '3 × 100 mL', sampleInvoice: 'No' },
-      { productName: 'Buffer Solution', quality: '250 mL', sampleInvoice: 'No' },
-      { productName: 'Control Sample', quality: '2 × 50 mL', sampleInvoice: 'Yes' },
+      { productName: 'Water Quality Sample', sampleInvoice: 'No' },
+      { productName: 'Buffer Solution', sampleInvoice: 'No' },
+      { productName: 'Control Sample', sampleInvoice: 'Yes' },
     ],
     parcelCompanyName: 'Professional Couriers',
   },
@@ -58,7 +58,7 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010004',
     clientAddress: '5, Hospital Road, Tiruchirappalli, Tamil Nadu – 620018.',
     products: [
-      { productName: 'Cell Culture Reagent', quality: '100 mL', sampleInvoice: 'Yes' },
+      { productName: 'Cell Culture Reagent', sampleInvoice: 'Yes' },
     ],
     parcelCompanyName: 'India Post',
   },
@@ -70,8 +70,8 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010005',
     clientAddress: '31, University Road, Salem, Tamil Nadu – 636011.',
     products: [
-      { productName: 'Soil Microbiology Kit', quality: '1 kit', sampleInvoice: 'Yes' },
-      { productName: 'Reference Culture', quality: '1 vial', sampleInvoice: 'No' },
+      { productName: 'Soil Microbiology Kit', sampleInvoice: 'Yes' },
+      { productName: 'Reference Culture', sampleInvoice: 'No' },
     ],
     parcelCompanyName: 'Delhivery',
   },
@@ -83,7 +83,7 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010006',
     clientAddress: '17, Bazaar Street, Erode, Tamil Nadu – 638001.',
     products: [
-      { productName: 'Diagnostic Control Set', quality: '3 vials', sampleInvoice: 'Yes' },
+      { productName: 'Diagnostic Control Set', sampleInvoice: 'Yes' },
     ],
     parcelCompanyName: 'Blue Dart',
   },
@@ -95,8 +95,8 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010007',
     clientAddress: '2, College Road, Thanjavur, Tamil Nadu – 613005.',
     products: [
-      { productName: 'Plant Tissue Sample', quality: '4 × 20 g', sampleInvoice: 'No' },
-      { productName: 'Nutrient Medium', quality: '1 L', sampleInvoice: 'Yes' },
+      { productName: 'Plant Tissue Sample', sampleInvoice: 'No' },
+      { productName: 'Nutrient Medium', sampleInvoice: 'Yes' },
     ],
     parcelCompanyName: 'DTDC',
   },
@@ -108,7 +108,7 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010008',
     clientAddress: '44, Beach Road, Puducherry – 605001.',
     products: [
-      { productName: 'Protein Assay Sample', quality: '10 mL', sampleInvoice: 'Yes' },
+      { productName: 'Protein Assay Sample', sampleInvoice: 'Yes' },
     ],
     parcelCompanyName: 'Professional Couriers',
   },
@@ -120,9 +120,9 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010009',
     clientAddress: '9, Market Road, Tiruppur, Tamil Nadu – 641601.',
     products: [
-      { productName: 'Food Microbiology Panel', quality: '6 samples', sampleInvoice: 'Yes' },
-      { productName: 'Sterility Control', quality: '2 vials', sampleInvoice: 'No' },
-      { productName: 'Sample Collection Tubes', quality: '12 pieces', sampleInvoice: 'No' },
+      { productName: 'Food Microbiology Panel', sampleInvoice: 'Yes' },
+      { productName: 'Sterility Control', sampleInvoice: 'No' },
+      { productName: 'Sample Collection Tubes', sampleInvoice: 'No' },
     ],
     parcelCompanyName: 'India Post',
   },
@@ -134,7 +134,7 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010010',
     clientAddress: '6, Ring Road, Vellore, Tamil Nadu – 632004.',
     products: [
-      { productName: 'Groundwater Analysis Set', quality: '4 × 250 mL', sampleInvoice: 'Yes' },
+      { productName: 'Groundwater Analysis Set', sampleInvoice: 'Yes' },
     ],
     parcelCompanyName: 'Delhivery',
   },
@@ -146,8 +146,8 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010011',
     clientAddress: '27, New Town Road, Dindigul, Tamil Nadu – 624001.',
     products: [
-      { productName: 'DNA Extraction Reagent', quality: '50 mL', sampleInvoice: 'Yes' },
-      { productName: 'Molecular Grade Water', quality: '100 mL', sampleInvoice: 'No' },
+      { productName: 'DNA Extraction Reagent', sampleInvoice: 'Yes' },
+      { productName: 'Molecular Grade Water', sampleInvoice: 'No' },
     ],
     parcelCompanyName: 'Blue Dart',
   },
@@ -159,7 +159,7 @@ const DEMO_PARCEL_SEEDS: Omit<
     mobileNumber: '9000010012',
     clientAddress: '11, Industrial Estate Road, Hosur, Tamil Nadu – 635109.',
     products: [
-      { productName: 'Stability Test Sample', quality: '3 × 25 g', sampleInvoice: 'Yes' },
+      { productName: 'Stability Test Sample', sampleInvoice: 'Yes' },
     ],
     parcelCompanyName: 'DTDC',
   },

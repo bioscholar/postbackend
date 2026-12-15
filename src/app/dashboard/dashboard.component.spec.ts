@@ -50,7 +50,6 @@ describe('DashboardComponent', () => {
       clientAddress: '12 Science Road\nChennai',
       product: 'Research Sample',
       sampleInvoice: 'Yes',
-      quality: 'Cold Chain',
       parcelCompanyName: 'Express Courier',
     };
 

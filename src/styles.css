@@ -848,8 +848,9 @@ button {
     padding: 0;
     border: 0;
     background: #fff;
-    color: #17324d;
-    font-family: 'Times New Roman', Times, serif;
+    color: #000;
+    font-family: Arial, Helvetica, sans-serif;
+    text-rendering: geometricPrecision;
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -863,130 +864,175 @@ button {
     display: flex !important;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 1mm;
+    gap: 0.8mm;
     width: 100mm;
     height: 150mm;
-    padding: 3.5mm;
-    border: 0.2mm solid #d8dde2;
-    color: #17324d;
+    padding: 3mm;
+    border: 0.2mm solid #aeb5ba;
+    color: #000;
     font-size: 10pt;
-    line-height: 1.2;
+    line-height: 1.16;
+    overflow: visible;
+  }
+
+  .print-label--shipping .print-label__logo-frame {
+    box-sizing: border-box;
+    display: flex;
+    width: 18mm;
+    height: 18mm;
+    flex: 0 0 18mm;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
     overflow: hidden;
+    padding: 0;
+    border: 0;
+    background-color: #000;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .print-label--shipping .print-label__logo {
-    width: 18mm;
-    height: 18mm;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    margin: auto;
+    padding: 0;
+    border: 0;
     object-fit: contain;
-    object-position: center;
-    background: transparent;
+    object-position: center center;
+    background-color: #000;
+    opacity: 1 !important;
+    filter: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-label--shipping .print-label__logo--wordmark {
+    object-fit: contain;
   }
 
   .shipping-label__addresses {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.8mm;
+    gap: 0.6mm;
     min-width: 0;
-    padding-bottom: 0.8mm;
-    border-bottom: 0.15mm solid #cfd5da;
+    padding-bottom: 0.6mm;
+    border-bottom: 0.15mm solid #8e969c;
   }
 
   .print-label--shipping .print-label__sender {
     display: grid;
-    grid-template-columns: 19mm minmax(0, 1fr);
+    grid-template-columns: 18mm minmax(0, 1fr);
     align-items: start;
-    gap: 3mm;
+    gap: 2mm;
     min-width: 0;
     margin: 0;
-    padding-top: 0.5mm;
-    border-top: 0.15mm solid #cfd5da;
+    padding-top: 0.4mm;
+    border-top: 0.15mm solid #8e969c;
+  }
+
+  .print-label--shipping.print-label--no-logo .print-label__sender {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .print-label--shipping.print-label--no-logo .print-label__logo-frame {
+    display: none;
   }
 
   .shipping-label__sender-address {
     white-space: pre-line;
+    overflow-wrap: anywhere;
   }
 
   .print-label--shipping .print-label__receiver {
     min-width: 0;
     max-width: none;
-    color: #17324d;
+    color: #000;
   }
 
   .print-label--shipping .print-label__receiver h2 {
-    margin: 0 0 0.5mm;
-    color: #111;
-    font-size: 11pt;
+    margin: 0 0 0.4mm;
+    color: #000;
+    font-size: 11.5pt;
     font-weight: 700;
     letter-spacing: 0.06em;
   }
 
   .print-label--shipping .print-address__attention {
-    margin: 0 0 0.4mm;
-    color: #17324d;
+    margin: 0 0 0.3mm;
+    color: #000;
     font-size: 13pt;
-    line-height: 1.2;
+    line-height: 1.14;
     font-weight: 700;
   }
 
   .print-label--shipping .print-address__line,
   .print-label--shipping .print-address__phone {
-    color: #263d52;
-    font-size: 10pt;
-    line-height: 1.15;
+    color: #000;
+    font-size: 10.5pt;
+    line-height: 1.13;
   }
 
   .print-label--shipping .print-label__sender-title {
-    margin: 0 0 0.4mm;
-    color: #111;
-    font-size: 11pt;
+    margin: 0 0 0.3mm;
+    color: #000;
+    font-size: 11.5pt;
     font-weight: 700;
     letter-spacing: 0.06em;
   }
 
   .print-label--shipping .print-label__company p:not(.print-label__sender-title) {
     margin: 0.2mm 0 0;
-    color: #263d52;
-    font-size: 10pt;
-    line-height: 1.15;
+    color: #000;
+    font-size: 9.7pt;
+    line-height: 1.13;
     overflow-wrap: anywhere;
+  }
+
+  .print-label--shipping .shipping-label__company-name {
+    font-weight: 700;
   }
 
   .shipping-label__products {
     min-width: 0;
     flex: 0 1 auto;
-    padding-top: 0.5mm;
+    padding-top: 0.3mm;
     overflow: visible;
   }
 
   .shipping-label__courier {
     min-width: 0;
-    padding: 0.5mm 0;
-    border-top: 0.15mm solid #cfd5da;
-    border-bottom: 0.15mm solid #cfd5da;
+    padding: 0.4mm 0;
+    border-top: 0.15mm solid #8e969c;
+    border-bottom: 0.15mm solid #8e969c;
     margin: 0;
-    color: #263d52;
-    font-size: 9pt;
-    line-height: 1.2;
+    color: #000;
+    font-size: 9.5pt;
+    line-height: 1.14;
   }
 
   .shipping-label__courier h2 {
     margin: 0 0 0.3mm;
-    color: #17324d;
-    font-size: 10pt;
+    color: #000;
+    font-size: 10.5pt;
     font-weight: 700;
     letter-spacing: 0.06em;
   }
 
   .shipping-label__detail-row {
     display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     gap: 1mm;
     margin: 0;
     padding: 0.2mm 0;
     border-bottom: 0;
-    color: #263d52;
-    font-size: 9pt;
-    line-height: 1.2;
+    color: #000;
+    font-size: 9.5pt;
+    line-height: 1.13;
     overflow-wrap: anywhere;
   }
 
@@ -1000,16 +1046,17 @@ button {
   }
 
   .shipping-label__detail-label {
-    color: #53687b;
+    color: #000;
     font-weight: 700;
   }
 
   .shipping-label__products h2 {
     margin: 0 0 0.4mm;
     padding-bottom: 0.3mm;
-    border-bottom: 0.15mm solid #111;
-    color: #17324d;
-    font-size: 10pt;
+    border-bottom: 0.15mm solid #555;
+    color: #000;
+    font-size: 10.5pt;
+    font-weight: 700;
     letter-spacing: 0.06em;
   }
 
@@ -1017,24 +1064,28 @@ button {
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
-    color: #263d52;
+    color: #000;
     font-size: 8.5pt;
-    line-height: 1.12;
+    line-height: 1.15;
   }
 
   .shipping-label__product-table th,
   .shipping-label__product-table td {
-    padding: 0.45mm 0.55mm;
-    border: 0.12mm solid #cfd5da;
+    padding: 0.55mm 0.6mm;
+    border: 0.15mm solid #8e969c;
     text-align: left;
     vertical-align: top;
     overflow-wrap: anywhere;
+    word-break: normal;
+    hyphens: auto;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .shipping-label__product-table th {
-    background: #f2f4f5;
-    color: #111;
-    font-size: 7.5pt;
+    background: #f0f0f0;
+    color: #000;
+    font-size: 7.8pt;
     font-weight: 700;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -1042,39 +1093,42 @@ button {
 
   .shipping-label__product-table th:first-child,
   .shipping-label__product-table td:first-child {
-    width: 24%;
+    width: 22%;
   }
 
   .shipping-label__product-table th:nth-child(2),
   .shipping-label__product-table td:nth-child(2) {
-    width: 16%;
+    width: 17%;
   }
 
   .shipping-label__product-table th:nth-child(3),
   .shipping-label__product-table td:nth-child(3),
-  .shipping-label__product-table th:nth-child(4),
-  .shipping-label__product-table td:nth-child(4) {
+  .shipping-label__product-table th:nth-child(5),
+  .shipping-label__product-table td:nth-child(5) {
     width: 13%;
   }
 
-  .shipping-label__product-table th:nth-child(5),
-  .shipping-label__product-table td:nth-child(5),
+  .shipping-label__product-table th:nth-child(4),
+  .shipping-label__product-table td:nth-child(4) {
+    width: 19%;
+  }
+
   .shipping-label__product-table th:nth-child(6),
   .shipping-label__product-table td:nth-child(6) {
-    width: 17%;
+    width: 16%;
   }
 
   .shipping-label--many-products .shipping-label__product-table {
-    font-size: 7.8pt;
+    font-size: 8pt;
   }
 
   .shipping-label--many-products .shipping-label__product-table th,
   .shipping-label--many-products .shipping-label__product-table td {
-    padding: 0.35mm 0.45mm;
+    padding: 0.4mm 0.45mm;
   }
 
   .shipping-label--dense-products .shipping-label__product-table {
-    font-size: 7.2pt;
+    font-size: 7.6pt;
   }
 
   .print-label__receiver {

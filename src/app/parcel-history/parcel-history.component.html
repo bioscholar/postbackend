@@ -102,7 +102,6 @@
         </header>
 
         <div class="parcel-form history-panel">
-
           <form class="history-filters" [formGroup]="filterForm">
             <label class="history-filter">
               <span>Search parcels</span>
@@ -215,7 +214,6 @@
                   @for (product of selected.products; track $index; let i = $index) {
                     <p>
                       <strong>Product {{ i + 1 }}</strong>{{ product.productName }}
-                      <span>Quality: {{ product.quality }}</span>
                       <span>Sample Invoice: {{ product.sampleInvoice }}</span>
                     </p>
                   }
@@ -296,7 +294,6 @@
                     @for (product of parcel.products; track $index; let i = $index) {
                       <p>
                         <strong>Product {{ i + 1 }}</strong>{{ product.productName }}
-                        <span>Quality: {{ product.quality }}</span>
                         <span>Sample Invoice: {{ product.sampleInvoice }}</span>
                       </p>
                     }
@@ -362,10 +359,7 @@
                     <div class="form-grid form-grid--recipient" formGroupName="receiverAddress">
                       <label class="form-field">
                         <span>Flat No / Door No</span>
-                        <input type="text" formControlName="flatNoDoorNo" placeholder="e.g. Flat 4B, Door 12" required />
-                        @if (editForm.controls.receiverAddress.controls.flatNoDoorNo.touched && editForm.controls.receiverAddress.controls.flatNoDoorNo.hasError('required')) {
-                          <span class="form-field__error">Enter the flat or door number.</span>
-                        }
+                        <input type="text" formControlName="flatNoDoorNo" placeholder="e.g. Flat 4B, Door 12" />
                       </label>
                       <label class="form-field">
                         <span>PIN Code</span>
@@ -434,17 +428,6 @@
                                 <span class="form-field__error">Enter the product name.</span>
                               } @else if (product.controls.productName.hasError('server')) {
                                 <span class="form-field__error">{{ product.controls.productName.getError('server') }}</span>
-                              }
-                            </label>
-                            <label class="form-field">
-                              <span>Quality</span>
-                              <input type="text" formControlName="quality" required />
-                              @if (product.controls.quality.touched && product.controls.quality.hasError('required')) {
-                                <span class="form-field__error">Enter the product quality.</span>
-                              } @else if (product.controls.quality.touched && product.controls.quality.hasError('pattern')) {
-                                <span class="form-field__error">Enter the product quality.</span>
-                              } @else if (product.controls.quality.hasError('server')) {
-                                <span class="form-field__error">{{ product.controls.quality.getError('server') }}</span>
                               }
                             </label>
                             <label class="form-field">
@@ -578,6 +561,7 @@
         <section
           #printLabel
           class="print-label print-label--shipping"
+          [class.print-label--no-logo]="!parcel.showLogo"
           [class.shipping-label--many-products]="parcel.products.length > 3"
           [class.shipping-label--dense-products]="parcel.products.length > 6"
           aria-label="Parcel shipping label"
@@ -604,14 +588,20 @@
               <p class="print-address__phone">Ph: {{ parcel.mobileNumber }}</p>
             </section>
             <header class="print-label__sender">
-              <img
-                class="print-label__logo"
-                src="/aroora-logo.png"
-                alt="Aroora company logo"
-              />
+              @if (parcel.showLogo) {
+                <div class="print-label__logo-frame">
+                  <img
+                    class="print-label__logo"
+                    [class.print-label__logo--wordmark]="logoFor(parcel.selectedLogo).variant === 'wordmark'"
+                    [src]="logoFor(parcel.selectedLogo).src"
+                    alt="Aroora company logo"
+                  />
+                </div>
+              }
               <div class="print-label__company">
                 <p class="print-label__sender-title">FROM</p>
-                <p class="shipping-label__sender-address">{{ parcel.senderAddress }}</p>
+                <p><strong class="shipping-label__company-name">{{ senderCompanyName }}</strong></p>
+                <p class="shipping-label__sender-address">{{ senderAddressForLabel(parcel.senderAddress) }}</p>
                 <p>Ph: {{ parcel.senderMobileNumber }}</p>
               </div>
             </header>
@@ -632,12 +622,11 @@
             <table class="shipping-label__product-table">
               <thead>
                 <tr>
-                  <th>Product</th>
-                  <th>Pack</th>
-                  <th>Qty</th>
-                  <th>Pkgs</th>
+                  <th>Product Name</th>
+                  <th>Packaging Type</th>
+                  <th>Quantity</th>
+                  <th>Number of Packages</th>
                   <th>Weight</th>
-                  <th>Quality</th>
                 </tr>
               </thead>
               <tbody>
@@ -648,7 +637,6 @@
                     <td>{{ product.productQuantity }}</td>
                     <td>{{ product.numberOfPackages }}</td>
                     <td>{{ product.weight || '-' }}</td>
-                    <td>{{ product.quality || '-' }}</td>
                   </tr>
                 }
               </tbody>

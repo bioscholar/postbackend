@@ -10,9 +10,23 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  catchError,
+  distinctUntilChanged,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { ProfileMenuComponent } from '../profile-menu/profile-menu.component';
 import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
+import { PincodeService, type PincodeOffice } from '../services/pincode.service';
+import {
+  getParcelLabelLogo,
+  PARCEL_LABEL_LOGOS,
+  type ParcelLabelLogoId,
+} from '../services/parcel-label-logo';
 import {
   applyServerFieldErrors,
   clearServerFieldErrors,
@@ -30,11 +44,12 @@ import {
   ReceiverAddress,
   DEFAULT_SENDER_MOBILE_NUMBER,
   SampleInvoice,
+  SENDER_COMPANY_NAME,
+  senderAddressWithoutCompanyName,
 } from './parcel-storage.service';
 
 type ProductForm = FormGroup<{
   productName: FormControl<string>;
-  quality: FormControl<string>;
   sampleInvoice: FormControl<SampleInvoice>;
   productQuantity: FormControl<string>;
   productType: FormControl<ParcelProductType | null>;
@@ -44,6 +59,7 @@ type ProductForm = FormGroup<{
 }>;
 
 type ProductFormValue = ReturnType<ProductForm['getRawValue']>;
+type LogoVisibility = 'yes' | 'no';
 type CompleteProductFormValue = ProductFormValue & {
   productQuantity: string;
   productType: ParcelProductType;
@@ -58,9 +74,20 @@ const REQUIRED_TEXT_VALIDATORS = [Validators.required, Validators.pattern(/\S/)]
 
 const COURIER_ZONES_BY_COMPANY: Readonly<Record<string, readonly string[]>> = {};
 
+interface PincodeLookupState {
+  status: 'idle' | 'loading' | 'results' | 'empty' | 'error' | 'selected';
+  offices: PincodeOffice[];
+  message: string;
+}
+
+const EMPTY_PINCODE_LOOKUP: PincodeLookupState = {
+  status: 'idle',
+  offices: [],
+  message: '',
+};
+
 interface ParcelLabelProduct {
   productName: string;
-  quality: string;
   sampleInvoice: SampleInvoice;
   productQuantity: string;
   productType: ParcelProductType;
@@ -77,28 +104,40 @@ interface SavedParcelLabel {
   clientName: string;
   mobileNumber: string;
   senderMobileNumber: string;
+  showLogo: boolean;
+  selectedLogo: ParcelLabelLogoId;
   receiverAddress: ReceiverAddress;
   products: ParcelLabelProduct[];
 }
 
 @Component({
   selector: 'app-create-parcel',
-  imports: [ReactiveFormsModule, RouterLink, ProfileMenuComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ProfileMenuComponent,
+  ],
   templateUrl: './create-parcel.component.html',
   styleUrls: ['./create-parcel.component.scss'],
 })
 export class CreateParcelComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly parcelService = inject(ParcelService);
+  private readonly pincodeService = inject(PincodeService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private selectedSenderOffice: { pinCode: string; office: PincodeOffice } | null = null;
+  private selectedReceiverOffice: { pinCode: string; office: PincodeOffice } | null = null;
   protected readonly auth = inject(AuthService);
+  protected readonly labelLogos = PARCEL_LABEL_LOGOS;
 
   protected sidebarOpen = true;
   protected savedParcel: SavedParcelLabel | null = null;
   protected saveMessage = '';
   protected saveMessageType: 'success' | 'error' | null = null;
   protected readonly saving = signal(false);
+  protected readonly senderPincodeLookup = signal(EMPTY_PINCODE_LOOKUP);
+  protected readonly receiverPincodeLookup = signal(EMPTY_PINCODE_LOOKUP);
   protected readonly productTypes: ParcelProductType[] = [
     'Liquid',
     'Solid',
@@ -116,14 +155,20 @@ export class CreateParcelComponent {
 
   protected readonly parcelForm = this.formBuilder.nonNullable.group({
     senderAddress: [DEFAULT_SENDER_ADDRESS, REQUIRED_TEXT_VALIDATORS],
+    senderPinCode: ['', Validators.pattern(/^\d{6}$/)],
+    senderPostOffice: '',
+    senderDistrict: '',
+    senderState: '',
     senderMobileNumber: [
       DEFAULT_SENDER_MOBILE_NUMBER,
       [Validators.required, Validators.pattern(/^[6-9]\d{9}$/)],
     ],
+    showLogo: this.formBuilder.nonNullable.control<LogoVisibility>('yes'),
+    selectedLogo: this.formBuilder.nonNullable.control<ParcelLabelLogoId>('full'),
     clientName: ['', REQUIRED_TEXT_VALIDATORS],
     mobileNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
     receiverAddress: this.formBuilder.nonNullable.group({
-      flatNoDoorNo: ['', REQUIRED_TEXT_VALIDATORS],
+      flatNoDoorNo: '',
       addressLine1: ['', REQUIRED_TEXT_VALIDATORS],
       addressLine2: '',
       city: ['', REQUIRED_TEXT_VALIDATORS],
@@ -143,6 +188,18 @@ export class CreateParcelComponent {
   });
 
   constructor() {
+    this.syncLogoSelectionState();
+    this.watchPincode(
+      this.parcelForm.controls.senderPinCode,
+      (state) => this.senderPincodeLookup.set(state),
+    );
+    this.watchPincode(
+      this.parcelForm.controls.receiverAddress.controls.pinCode,
+      (state) => this.receiverPincodeLookup.set(state),
+    );
+    this.parcelForm.controls.showLogo.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((value) => this.syncLogoSelectionState(value));
     this.parcelForm.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => {
@@ -211,7 +268,6 @@ export class CreateParcelComponent {
 
     const products: ParcelProductRequest[] = completeProducts.map((product) => ({
       productName: product.productName.trim(),
-      quality: product.quality.trim(),
       sampleInvoice: product.sampleInvoice,
       productQuantity: product.productQuantity.trim(),
       productType: product.productType,
@@ -220,7 +276,13 @@ export class CreateParcelComponent {
       ...(product.weight === null ? {} : { weight: String(product.weight) }),
     }));
     const request: CreateParcelRequest = {
-      companyAddress: formValue.senderAddress.trim(),
+      companyAddress: formatSenderAddress(
+        formValue.senderAddress,
+        formValue.senderPostOffice,
+        formValue.senderDistrict,
+        formValue.senderState,
+        formValue.senderPinCode,
+      ),
       companyMobileNumber: formValue.senderMobileNumber.trim(),
       clientName: formValue.clientName.trim(),
       mobileNumber: formValue.mobileNumber.trim(),
@@ -233,6 +295,8 @@ export class CreateParcelComponent {
       state: receiverAddress.state.trim(),
       parcelCompanyName: formValue.parcelCompanyName.trim(),
       courierZone: formValue.courierZone.trim(),
+      showLogo: formValue.showLogo === 'yes',
+      selectedLogo: formValue.selectedLogo,
       parcelDate: this.getLocalDate(),
       products,
     };
@@ -244,14 +308,21 @@ export class CreateParcelComponent {
           parcelNumber: created.parcelNumber,
           parcelCompanyName: formValue.parcelCompanyName.trim(),
           courierZone: formValue.courierZone.trim(),
-          senderAddress: formValue.senderAddress.trim(),
+          senderAddress: formatSenderAddress(
+            formValue.senderAddress,
+            formValue.senderPostOffice,
+            formValue.senderDistrict,
+            formValue.senderState,
+            formValue.senderPinCode,
+          ),
           clientName: formValue.clientName,
           mobileNumber: formValue.mobileNumber,
           senderMobileNumber: formValue.senderMobileNumber,
+          showLogo: formValue.showLogo === 'yes',
+          selectedLogo: formValue.selectedLogo,
           receiverAddress,
           products: completeProducts.map((product) => ({
             productName: product.productName.trim(),
-            quality: product.quality.trim(),
             sampleInvoice: product.sampleInvoice,
             productQuantity: product.productQuantity.trim(),
             productType: product.productType,
@@ -312,7 +383,13 @@ export class CreateParcelComponent {
     this.parcelForm.reset(
       {
         senderAddress: DEFAULT_SENDER_ADDRESS,
+        senderPinCode: '',
+        senderPostOffice: '',
+        senderDistrict: '',
+        senderState: '',
         senderMobileNumber: DEFAULT_SENDER_MOBILE_NUMBER,
+        showLogo: 'yes',
+        selectedLogo: 'full',
         clientName: '',
         mobileNumber: '',
         receiverAddress: {
@@ -329,6 +406,11 @@ export class CreateParcelComponent {
       },
       { emitEvent: false },
     );
+    this.selectedSenderOffice = null;
+    this.selectedReceiverOffice = null;
+    this.senderPincodeLookup.set(EMPTY_PINCODE_LOOKUP);
+    this.receiverPincodeLookup.set(EMPTY_PINCODE_LOOKUP);
+    this.syncLogoSelectionState();
     this.savedParcel = null;
     this.saveMessage = '';
     this.saveMessageType = null;
@@ -340,10 +422,177 @@ export class CreateParcelComponent {
     }
   }
 
+  protected logoFor(id: ParcelLabelLogoId) {
+    return getParcelLabelLogo(id);
+  }
+
+  protected readonly senderCompanyName = SENDER_COMPANY_NAME;
+
+  protected senderAddressForLabel(address: string): string {
+    return senderAddressWithoutCompanyName(address);
+  }
+
+  protected sanitizePinCode(event: Event, field: 'sender' | 'receiver'): void {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) {
+      return;
+    }
+
+    const pinCode = input.value.replace(/\D/g, '').slice(0, 6);
+    if (input.value !== pinCode) {
+      input.value = pinCode;
+    }
+
+    const control =
+      field === 'sender'
+        ? this.parcelForm.controls.senderPinCode
+        : this.parcelForm.controls.receiverAddress.controls.pinCode;
+    const selectedOffice =
+      field === 'sender'
+        ? this.selectedSenderOffice
+        : this.selectedReceiverOffice;
+    if (selectedOffice && selectedOffice.pinCode !== pinCode) {
+      this.clearSelectedOffice(field);
+    }
+    if (control.value !== pinCode) {
+      control.setValue(pinCode);
+    }
+  }
+
+  protected selectPincodeOffice(
+    field: 'sender' | 'receiver',
+    office: PincodeOffice,
+  ): void {
+    if (field === 'sender') {
+      this.selectedSenderOffice = {
+        pinCode: this.parcelForm.controls.senderPinCode.value,
+        office,
+      };
+      this.parcelForm.patchValue({
+        senderPostOffice: office.postOfficeName,
+        senderDistrict: office.district,
+        senderState: office.state,
+      });
+      this.senderPincodeLookup.set({
+        status: 'selected',
+        offices: [],
+        message: 'Post office selected.',
+      });
+      return;
+    }
+
+    this.selectedReceiverOffice = {
+      pinCode: this.parcelForm.controls.receiverAddress.controls.pinCode.value,
+      office,
+    };
+    this.parcelForm.controls.receiverAddress.patchValue({
+      city: office.postOfficeName,
+      district: office.district,
+      state: office.state,
+    });
+    this.receiverPincodeLookup.set({
+      status: 'selected',
+      offices: [],
+      message: 'Post office selected.',
+    });
+  }
+
+  private syncLogoSelectionState(
+    visibility: LogoVisibility = this.parcelForm.controls.showLogo.value,
+  ): void {
+    const logoControl = this.parcelForm.controls.selectedLogo;
+    if (visibility === 'no') {
+      logoControl.disable({ emitEvent: false });
+    } else {
+      logoControl.enable({ emitEvent: false });
+    }
+  }
+
+  private clearSelectedOffice(field: 'sender' | 'receiver'): void {
+    if (field === 'sender') {
+      const selected = this.selectedSenderOffice;
+      this.selectedSenderOffice = null;
+      if (!selected) {
+        return;
+      }
+
+      const controls = this.parcelForm.controls;
+      if (controls.senderPostOffice.value === selected.office.postOfficeName) {
+        controls.senderPostOffice.setValue('');
+      }
+      if (controls.senderDistrict.value === selected.office.district) {
+        controls.senderDistrict.setValue('');
+      }
+      if (controls.senderState.value === selected.office.state) {
+        controls.senderState.setValue('');
+      }
+      return;
+    }
+
+    const selected = this.selectedReceiverOffice;
+    this.selectedReceiverOffice = null;
+    if (!selected) {
+      return;
+    }
+
+    const controls = this.parcelForm.controls.receiverAddress.controls;
+    if (controls.city.value === selected.office.postOfficeName) {
+      controls.city.setValue('');
+    }
+    if (controls.district.value === selected.office.district) {
+      controls.district.setValue('');
+    }
+    if (controls.state.value === selected.office.state) {
+      controls.state.setValue('');
+    }
+  }
+
+  private watchPincode(
+    control: FormControl<string>,
+    updateState: (state: PincodeLookupState) => void,
+  ): void {
+    control.valueChanges
+      .pipe(
+        startWith(control.value),
+        map((value) => value.trim()),
+        distinctUntilChanged(),
+        switchMap((pinCode) => {
+          if (!/^\d{6}$/.test(pinCode)) {
+            return of(EMPTY_PINCODE_LOOKUP);
+          }
+
+          updateState({
+            status: 'loading',
+            offices: [],
+            message: 'Searching post offices…',
+          });
+          return this.pincodeService.lookup(pinCode).pipe(
+            map((offices): PincodeLookupState =>
+              offices.length > 0
+                ? { status: 'results', offices, message: '' }
+                : {
+                    status: 'empty',
+                    offices: [],
+                    message: 'No post offices found for this PIN code.',
+                  },
+            ),
+            catchError(() =>
+              of<PincodeLookupState>({
+                status: 'error',
+                offices: [],
+                message: 'Could not look up this PIN code. Please try again.',
+              }),
+            ),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe(updateState);
+  }
+
   private createProductForm(): ProductForm {
     return this.formBuilder.nonNullable.group({
       productName: ['', REQUIRED_TEXT_VALIDATORS],
-      quality: ['', REQUIRED_TEXT_VALIDATORS],
       sampleInvoice: this.formBuilder.nonNullable.control<SampleInvoice>(
         'No',
         Validators.required,
@@ -391,10 +640,6 @@ export class CreateParcelComponent {
       { control: this.parcelForm.controls.clientName, message: 'Enter the client name.' },
       { control: this.parcelForm.controls.mobileNumber, message: 'Enter a valid 10-digit receiver mobile number.' },
       {
-        control: this.parcelForm.controls.receiverAddress.controls.flatNoDoorNo,
-        message: 'Enter the flat or door number.',
-      },
-      {
         control: this.parcelForm.controls.receiverAddress.controls.addressLine1,
         message: 'Enter address line 1.',
       },
@@ -421,10 +666,6 @@ export class CreateParcelComponent {
         {
           control: product.controls.productName,
           message: `Enter the name for Product ${index + 1}.`,
-        },
-        {
-          control: product.controls.quality,
-          message: `Enter the quality for Product ${index + 1}.`,
         },
         {
           control: product.controls.productQuantity,
@@ -482,4 +723,25 @@ function isCompleteProduct(
 
 function normalizeCourierCompany(companyName: string): string {
   return companyName.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+}
+
+function formatSenderAddress(
+  address: string,
+  postOffice: string,
+  district: string,
+  state: string,
+  pinCode: string,
+): string {
+  const lines = address
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  const currentAddress = lines.join('\n').toLowerCase();
+  for (const value of [postOffice, district, state, pinCode]) {
+    const normalized = value.trim();
+    if (normalized && !currentAddress.includes(normalized.toLowerCase())) {
+      lines.push(normalized);
+    }
+  }
+  return lines.join('\n');
 }
