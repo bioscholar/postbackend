@@ -252,6 +252,11 @@ describe('CreateParcelComponent API integration', () => {
         )?.value,
       ).toBe('Keep this landmark');
       expect(element.textContent).toContain('Post office selected.');
+      search.value = '';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      expect(element.querySelector('#receiver-address-suggestions')).toBeNull();
+      expect(element.querySelector('.address-search__selected')).toBeNull();
   });
 
   it('shows a clear message for rate-limited address searches', async () => {
@@ -278,6 +283,63 @@ describe('CreateParcelComponent API integration', () => {
     expect(element.textContent).toContain(
       'Too many search requests. Please wait a moment and try again.',
     );
+  });
+
+  it('shows specific messages for address search HTTP and network failures', async () => {
+    const search = element.querySelector<HTMLInputElement>(
+      '[role="combobox"]',
+    );
+    if (!search) {
+      throw new Error('Missing receiver address search input.');
+    }
+
+    const cases = [
+      { query: 'bad', status: 400, message: 'Enter a valid location or PIN code to search.' },
+      { query: 'login', status: 401, message: 'Your session is not authorized to search addresses. Please sign in again.' },
+      { query: 'denied', status: 403, message: 'Your session is not authorized to search addresses. Please sign in again.' },
+      { query: 'server', status: 500, message: 'Address search is temporarily unavailable. Please try again.' },
+      { query: 'offline', status: 0, message: 'Address search failed. Please check your connection and try again.' },
+    ];
+
+    for (const testCase of cases) {
+      search.value = testCase.query;
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      fixture.detectChanges();
+      http
+        .expectOne(`${API_BASE_URL}/address/search?query=${testCase.query}`)
+        .flush(
+          { message: 'Search failed' },
+          { status: testCase.status, statusText: 'Search failed' },
+        );
+      fixture.detectChanges();
+      expect(element.textContent).toContain(testCase.message);
+    }
+  });
+
+  it('shows a no-results message and clears suggestions when the search is empty', async () => {
+    const search = element.querySelector<HTMLInputElement>(
+      '[role="combobox"]',
+    );
+    if (!search) {
+      throw new Error('Missing receiver address search input.');
+    }
+
+    search.value = 'missing';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    fixture.detectChanges();
+    http
+      .expectOne(`${API_BASE_URL}/address/search?query=missing`)
+      .flush([]);
+    fixture.detectChanges();
+    expect(element.textContent).toContain('No matching Post Office found.');
+
+    search.value = '';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelector('#receiver-address-suggestions')).toBeNull();
+    expect(element.textContent).not.toContain('No matching Post Office found.');
   });
 
   it('saves selected receiver post office details and prints them in the TO address', () => {

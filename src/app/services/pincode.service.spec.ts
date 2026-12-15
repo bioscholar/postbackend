@@ -146,6 +146,44 @@ describe('PincodeService', () => {
     expect(second).toEqual(first);
   });
 
+  it('shares an in-flight address search between duplicate subscribers', () => {
+    let first: unknown;
+    let second: unknown;
+    service.search('Namakkal').subscribe((response) => {
+      first = response;
+    });
+    service.search('Namakkal').subscribe((response) => {
+      second = response;
+    });
+
+    const request = http.expectOne(
+      `${API_BASE_URL}/address/search?query=Namakkal`,
+    );
+    request.flush([
+      {
+        postOfficeName: 'Namakkal H.O',
+        pinCode: '637001',
+        district: 'Namakkal',
+        state: 'Tamil Nadu',
+      },
+    ]);
+
+    expect(first).toEqual(second);
+  });
+
+  it.each([
+    ['Namakkal', 'Namakkal'],
+    ['Rasipuram', 'Rasipuram'],
+    ['Coimbatore', 'Coimbatore'],
+    ['637408', '637408'],
+  ])('searches %s through the existing address endpoint', (query, expected) => {
+    service.search(query).subscribe();
+    const request = http.expectOne(
+      `${API_BASE_URL}/address/search?query=${expected}`,
+    );
+    request.flush([]);
+  });
+
   it('surfaces malformed lookup responses as errors', () => {
     let error: unknown;
     service.lookup('637406').subscribe({

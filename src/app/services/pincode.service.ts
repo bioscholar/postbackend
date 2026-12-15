@@ -1,6 +1,14 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable, catchError, map, of, throwError } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  finalize,
+  map,
+  of,
+  shareReplay,
+  throwError,
+} from 'rxjs';
 import { API_BASE_URL } from '../auth/auth.service';
 
 export interface PincodeOffice {
@@ -23,6 +31,10 @@ export class PincodeService {
     string,
     readonly AddressSearchResult[]
   >();
+  private readonly addressSearchRequests = new Map<
+    string,
+    Observable<AddressSearchResult[]>
+  >();
 
   lookup(pinCode: string): Observable<PincodeOffice[]> {
     return this.http
@@ -44,8 +56,13 @@ export class PincodeService {
       return of([...cached]);
     }
 
+    const pending = this.addressSearchRequests.get(normalizedQuery);
+    if (pending) {
+      return pending;
+    }
+
     const params = new HttpParams().set('query', query.trim());
-    return this.http
+    const request = this.http
       .get<unknown>(ADDRESS_SEARCH_ENDPOINT, { params })
       .pipe(
         map(parseAddressSearchResults),
@@ -58,7 +75,11 @@ export class PincodeService {
             ? of([])
             : throwError(() => error),
         ),
+        shareReplay({ bufferSize: 1, refCount: true }),
+        finalize(() => this.addressSearchRequests.delete(normalizedQuery)),
       );
+    this.addressSearchRequests.set(normalizedQuery, request);
+    return request;
   }
 }
 

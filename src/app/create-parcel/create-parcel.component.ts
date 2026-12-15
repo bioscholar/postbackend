@@ -667,10 +667,7 @@ export class CreateParcelComponent {
               of<AddressSearchState>({
                 status: 'error',
                 results: [],
-                message:
-                  error instanceof HttpErrorResponse && error.status === 429
-                    ? 'Too many search requests. Please wait a moment and try again.'
-                    : 'Address search failed. Please try again.',
+                message: addressSearchErrorMessage(error),
               }),
             ),
           );
@@ -813,4 +810,26 @@ function isCompleteProduct(
 
 function normalizeCourierCompany(companyName: string): string {
   return companyName.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+}
+
+function addressSearchErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpErrorResponse)) {
+    return 'Address search failed. Please check your connection and try again.';
+  }
+
+  switch (error.status) {
+    case 0:
+      return 'Address search failed. Please check your connection and try again.';
+    case 400:
+      return 'Enter a valid location or PIN code to search.';
+    case 401:
+    case 403:
+      return 'Your session is not authorized to search addresses. Please sign in again.';
+    case 429:
+      return 'Too many search requests. Please wait a moment and try again.';
+    case 500:
+      return 'Address search is temporarily unavailable. Please try again.';
+    default:
+      return 'Address search failed. Please try again.';
+  }
 }
