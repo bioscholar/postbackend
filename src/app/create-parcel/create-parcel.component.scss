@@ -50,6 +50,11 @@
   background: var(--surface-tint);
 }
 
+.pincode-suggestions button.is-active {
+  outline: none;
+  background: var(--surface-tint);
+}
+
 .pincode-suggestions button strong {
   color: var(--ink-900);
   font-size: 0.84rem;
@@ -58,6 +63,98 @@
 .pincode-suggestions button span {
   color: var(--ink-500);
   font-size: 0.76rem;
+}
+
+.address-search__input-wrap {
+  position: relative;
+}
+
+.address-search__input-wrap input {
+  padding-left: 42px;
+}
+
+.address-search__icon {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 14px;
+  width: 17px;
+  height: 17px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  stroke: var(--ink-500);
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.address-search__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pincode-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(15, 118, 110, 0.2);
+  border-top-color: var(--teal-600);
+  border-radius: 50%;
+  animation: pincode-search-spin 700ms linear infinite;
+}
+
+@keyframes pincode-search-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.address-search__suggestions {
+  top: calc(100% + 2px);
+}
+
+.address-search__suggestions button {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 11px 12px;
+}
+
+.address-search__office-name {
+  grid-column: 1;
+}
+
+.address-search__office-name mark {
+  border-radius: 2px;
+  background: #d7f0eb;
+  color: var(--teal-800);
+}
+
+.address-search__pin {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--teal-700) !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.address-search__location {
+  grid-column: 1 / -1;
+}
+
+.address-search__selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--teal-700);
+}
+
+.address-search__selected svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
 }
 
 .form-grid--address {

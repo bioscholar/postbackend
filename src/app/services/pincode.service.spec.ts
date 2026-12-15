@@ -77,6 +77,50 @@ describe('PincodeService', () => {
     expect(offices).toEqual([]);
   });
 
+  it('searches address text through the authenticated endpoint and returns PIN codes', () => {
+    let results: unknown;
+    service.search('Rasipuram').subscribe((response) => {
+      results = response;
+    });
+
+    const request = http.expectOne(
+      `${API_BASE_URL}/address/search?query=Rasipuram`,
+    );
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test-jwt');
+    request.flush({
+      results: [
+        {
+          postOfficeName: 'Rasipuram',
+          pincode: 637408,
+          district: 'Namakkal',
+          state: 'Tamil Nadu',
+        },
+        {
+          postOffice: 'Rasipuram East',
+          pinCode: '637401',
+          districtName: 'Namakkal',
+          stateName: 'Tamil Nadu',
+        },
+      ],
+    });
+
+    expect(results).toEqual([
+      {
+        postOfficeName: 'Rasipuram',
+        pinCode: '637408',
+        district: 'Namakkal',
+        state: 'Tamil Nadu',
+      },
+      {
+        postOfficeName: 'Rasipuram East',
+        pinCode: '637401',
+        district: 'Namakkal',
+        state: 'Tamil Nadu',
+      },
+    ]);
+  });
+
   it('surfaces malformed lookup responses as errors', () => {
     let error: unknown;
     service.lookup('637406').subscribe({

@@ -83,55 +83,14 @@ describe('CreateParcelComponent API integration', () => {
     expect(logo.options.length).toBe(3);
   });
 
-  it('looks up sender and receiver PIN codes and fills only the selected postal fields', () => {
+  it('looks up receiver PIN codes and fills only receiver postal fields', () => {
+    expect(element.querySelector('[formControlName="senderPinCode"]')).toBeNull();
+    expect(element.querySelector('[formControlName="senderPostOffice"]')).toBeNull();
+    expect(element.querySelector('[formControlName="senderDistrict"]')).toBeNull();
+    expect(element.querySelector('[formControlName="senderState"]')).toBeNull();
     const senderAddress = element.querySelector<HTMLTextAreaElement>(
       '[formControlName="senderAddress"]',
     )?.value;
-    setField('senderPinCode', '63740a6', 0, false);
-    expect(
-      element.querySelector<HTMLInputElement>(
-        '[formControlName="senderPinCode"]',
-      )?.value,
-    ).toBe('637406');
-
-    const senderRequest = http.expectOne(
-      `${API_BASE_URL}/address/pincode/637406`,
-    );
-    expect(senderRequest.request.method).toBe('GET');
-    senderRequest.flush([
-      { postOfficeName: 'Namagiripettai', district: 'Namakkal', state: 'Tamil Nadu' },
-      { postOfficeName: 'Rasipuram', district: 'Namakkal', state: 'Tamil Nadu' },
-    ]);
-    fixture.detectChanges();
-
-    const senderOptions = element.querySelectorAll<HTMLButtonElement>(
-      '#sender-pincode-suggestions button',
-    );
-    expect(senderOptions).toHaveLength(2);
-    expect(senderOptions[1].textContent).toContain('Rasipuram');
-    senderOptions[1].click();
-    fixture.detectChanges();
-
-    expect(
-      element.querySelector<HTMLInputElement>(
-        '[formControlName="senderPostOffice"]',
-      )?.value,
-    ).toBe('Rasipuram');
-    expect(
-      element.querySelector<HTMLInputElement>(
-        '[formControlName="senderDistrict"]',
-      )?.value,
-    ).toBe('Namakkal');
-    expect(
-      element.querySelector<HTMLInputElement>(
-        '[formControlName="senderState"]',
-      )?.value,
-    ).toBe('Tamil Nadu');
-    expect(
-      element.querySelector<HTMLTextAreaElement>(
-        '[formControlName="senderAddress"]',
-      )?.value,
-    ).toBe(senderAddress);
 
     setField('addressLine1', 'Manually entered street');
     setField('flatNoDoorNo', 'Suite 8');
@@ -168,6 +127,11 @@ describe('CreateParcelComponent API integration', () => {
       )?.value,
     ).toBe('Manually entered street');
     expect(
+      element.querySelector<HTMLTextAreaElement>(
+        '[formControlName="senderAddress"]',
+      )?.value,
+    ).toBe(senderAddress);
+    expect(
       element.querySelector<HTMLInputElement>(
         '[formControlName="flatNoDoorNo"]',
       )?.value,
@@ -198,6 +162,137 @@ describe('CreateParcelComponent API integration', () => {
         '[formControlName="addressLine1"]',
       )?.value,
     ).toBe('Manually entered street');
+  });
+
+  it('debounces receiver locality search and supports keyboard selection', async () => {
+      setField('clientName', 'Unchanged Client');
+      setField('mobileNumber', '9876543211');
+      setField('flatNoDoorNo', 'Suite 8');
+      setField('addressLine1', 'Manually entered street');
+      setField('addressLine2', 'Keep this landmark');
+
+      const search = element.querySelector<HTMLInputElement>(
+        '[role="combobox"]',
+      );
+      if (!search) {
+        throw new Error('Missing receiver address search input.');
+      }
+
+      search.value = 'Rasipuram';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      http.expectNone(
+        (request) => request.url === `${API_BASE_URL}/address/search`,
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      fixture.detectChanges();
+      const request = http.expectOne(
+        `${API_BASE_URL}/address/search?query=Rasipuram`,
+      );
+      expect(request.request.method).toBe('GET');
+      request.flush([
+        {
+          postOfficeName: 'Rasipuram',
+          pinCode: '637408',
+          district: 'Namakkal',
+          state: 'Tamil Nadu',
+        },
+        {
+          postOfficeName: 'Rasipuram East',
+          pinCode: '637401',
+          district: 'Namakkal',
+          state: 'Tamil Nadu',
+        },
+      ]);
+      fixture.detectChanges();
+
+      const suggestions = element.querySelectorAll<HTMLButtonElement>(
+        '#receiver-address-suggestions button',
+      );
+      expect(suggestions).toHaveLength(2);
+      expect(suggestions[0].querySelector('mark')?.textContent).toBe('Rasipuram');
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      fixture.detectChanges();
+
+      expect(
+        element.querySelector<HTMLInputElement>('[formControlName="pinCode"]')
+          ?.value,
+      ).toBe('637401');
+      expect(
+        element.querySelector<HTMLInputElement>('[formControlName="city"]')
+          ?.value,
+      ).toBe('Rasipuram East');
+      expect(
+        element.querySelector<HTMLInputElement>('[formControlName="district"]')
+          ?.value,
+      ).toBe('Namakkal');
+      expect(
+        element.querySelector<HTMLInputElement>('[formControlName="state"]')
+          ?.value,
+      ).toBe('Tamil Nadu');
+      expect(
+        element.querySelector<HTMLInputElement>('[formControlName="clientName"]')
+          ?.value,
+      ).toBe('Unchanged Client');
+      expect(
+        element.querySelector<HTMLInputElement>(
+          '[formControlName="flatNoDoorNo"]',
+        )?.value,
+      ).toBe('Suite 8');
+      expect(
+        element.querySelector<HTMLInputElement>(
+          '[formControlName="addressLine1"]',
+        )?.value,
+      ).toBe('Manually entered street');
+      expect(
+        element.querySelector<HTMLInputElement>(
+          '[formControlName="addressLine2"]',
+        )?.value,
+      ).toBe('Keep this landmark');
+      expect(element.textContent).toContain('Post office selected.');
+  });
+
+  it('saves selected receiver post office details and prints them in the TO address', () => {
+    fillRequiredFields();
+    setField('pinCode', '636301', 0, false);
+    http
+      .expectOne(`${API_BASE_URL}/address/pincode/636301`)
+      .flush([
+        {
+          postOfficeName: 'Dharmapuri',
+          district: 'Dharmapuri',
+          state: 'Tamil Nadu',
+        },
+      ]);
+    fixture.detectChanges();
+    element
+      .querySelector<HTMLButtonElement>(
+        '#receiver-pincode-suggestions button',
+      )
+      ?.click();
+    fixture.detectChanges();
+
+    element
+      .querySelector<HTMLButtonElement>('.form-actions--save button[type="submit"]')
+      ?.click();
+    fixture.detectChanges();
+
+    const request = http.expectOne(PARCELS_API_URL);
+    expect(request.request.body).toMatchObject({
+      pinCode: '636301',
+      city: 'Dharmapuri',
+      district: 'Dharmapuri',
+      state: 'Tamil Nadu',
+    });
+    request.flush({ id: 44, parcelNumber: 'PCL-2026-044' });
+    fixture.detectChanges();
+
+    const receiver = element.querySelector('.print-label__receiver');
+    expect(receiver?.textContent).toContain('Dharmapuri');
+    expect(receiver?.textContent).toContain('636301');
+    expect(receiver?.textContent).toContain('Attur Main Road');
   });
 
   it('posts the flattened parcel DTO with multiple products and reports the generated number', () => {
@@ -588,7 +683,7 @@ describe('CreateParcelComponent API integration', () => {
     );
     if (
       completePincodeLookup &&
-      (name === 'pinCode' || name === 'senderPinCode') &&
+      name === 'pinCode' &&
       /^\d{6}$/.test(field.value)
     ) {
       http

@@ -130,60 +130,6 @@
                   <span class="form-field__error">{{ parcelForm.controls.senderAddress.getError('server') }}</span>
                 }
               </label>
-              <div class="form-field pincode-field">
-                <label for="sender-pin-code">Company PIN Code</label>
-                <input
-                  type="text"
-                  id="sender-pin-code"
-                  inputmode="numeric"
-                  pattern="[0-9]{6}"
-                  maxlength="6"
-                  formControlName="senderPinCode"
-                  autocomplete="postal-code"
-                  placeholder="6-digit PIN code"
-                  (input)="sanitizePinCode($event, 'sender')"
-                  [attr.aria-expanded]="senderPincodeLookup().status === 'results'"
-                  aria-controls="sender-pincode-suggestions"
-                  [attr.aria-invalid]="parcelForm.controls.senderPinCode.touched && parcelForm.controls.senderPinCode.invalid"
-                />
-                @if (parcelForm.controls.senderPinCode.touched && parcelForm.controls.senderPinCode.hasError('pattern')) {
-                  <span class="form-field__error">PIN code must contain exactly 6 digits.</span>
-                }
-                @if (senderPincodeLookup().status === 'loading') {
-                  <span class="pincode-status" role="status">Searching post offices…</span>
-                } @else if (senderPincodeLookup().status === 'empty' || senderPincodeLookup().status === 'error' || senderPincodeLookup().status === 'selected') {
-                  <span class="pincode-status" role="status">{{ senderPincodeLookup().message }}</span>
-                }
-                @if (senderPincodeLookup().status === 'results') {
-                  <ul id="sender-pincode-suggestions" class="pincode-suggestions" role="listbox" aria-label="Matching sender post offices">
-                    @for (office of senderPincodeLookup().offices; track office.postOfficeName + office.district) {
-                      <li role="presentation">
-                        <button
-                          type="button"
-                          role="option"
-                          [attr.aria-selected]="false"
-                          (click)="selectPincodeOffice('sender', office)"
-                        >
-                          <strong>{{ office.postOfficeName }}</strong>
-                          <span>{{ office.district }}, {{ office.state }}</span>
-                        </button>
-                      </li>
-                    }
-                  </ul>
-                }
-              </div>
-              <label class="form-field">
-                <span>Post Office</span>
-                <input type="text" formControlName="senderPostOffice" autocomplete="address-level3" />
-              </label>
-              <label class="form-field">
-                <span>District</span>
-                <input type="text" formControlName="senderDistrict" autocomplete="address-level2" />
-              </label>
-              <label class="form-field">
-                <span>State</span>
-                <input type="text" formControlName="senderState" autocomplete="address-level1" />
-              </label>
               <label class="form-field">
                 <span>Company Mobile Number</span>
                 <input
@@ -273,6 +219,93 @@
                 }
               </label>
             </div>
+            <div class="form-grid form-grid--recipient">
+              <div class="form-field form-field--wide pincode-field address-search-field">
+                <span>Search Area / Locality / Post Office</span>
+                <div class="address-search__input-wrap">
+                  <svg class="address-search__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                    <path d="m16 16 4.5 4.5"></path>
+                  </svg>
+                  <input
+                    type="search"
+                    [formControl]="receiverAddressSearch"
+                    placeholder="Enter area, village, post office or district name"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-controls="receiver-address-suggestions"
+                    [attr.aria-expanded]="receiverAddressSearchState().status === 'results'"
+                    [attr.aria-activedescendant]="receiverAddressSearchState().status === 'results' ? 'receiver-address-suggestion-' + activeAddressSuggestion() : null"
+                    [attr.aria-busy]="receiverAddressSearchState().status === 'loading'"
+                    (keydown)="handleAddressSearchKeydown($event)"
+                  />
+                </div>
+                @if (receiverAddressSearchState().status === 'loading') {
+                  <span class="pincode-status address-search__status" role="status">
+                    <span class="pincode-spinner" aria-hidden="true"></span>
+                    Searching post offices…
+                  </span>
+                } @else if (receiverAddressSearchState().status === 'empty' || receiverAddressSearchState().status === 'error') {
+                  <span class="pincode-status" role="status">{{ receiverAddressSearchState().message }}</span>
+                } @else if (receiverAddressSearchState().status === 'selected') {
+                  <span class="pincode-status address-search__selected" role="status">
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="m4 10 4 4 8-8"></path>
+                    </svg>
+                    {{ receiverAddressSearchState().message }}
+                  </span>
+                }
+                @if (receiverAddressSearchState().status === 'results') {
+                  <ul
+                    id="receiver-address-suggestions"
+                    class="pincode-suggestions address-search__suggestions"
+                    role="listbox"
+                    aria-label="Matching post offices"
+                  >
+                    @for (result of receiverAddressSearchState().results; track result.postOfficeName + result.pinCode; let i = $index) {
+                      <li role="presentation">
+                        <button
+                          [id]="'receiver-address-suggestion-' + i"
+                          type="button"
+                          role="option"
+                          [attr.aria-selected]="activeAddressSuggestion() === i"
+                          [class.is-active]="activeAddressSuggestion() === i"
+                          (mouseenter)="activeAddressSuggestion.set(i)"
+                          (click)="selectAddressSearchResult(result)"
+                        >
+                          <strong class="address-search__office-name">
+                            @for (part of addressSearchParts(result.postOfficeName); track $index) {
+                              @if (part.matches) {
+                                <mark>{{ part.text }}</mark>
+                              } @else {
+                                {{ part.text }}
+                              }
+                            }
+                          </strong>
+                          <span class="address-search__pin">PIN: {{ result.pinCode }}</span>
+                          <span class="address-search__location">
+                            @for (part of addressSearchParts(result.district); track $index) {
+                              @if (part.matches) {
+                                <mark>{{ part.text }}</mark>
+                              } @else {
+                                {{ part.text }}
+                              }
+                            },
+                            @for (part of addressSearchParts(result.state); track $index) {
+                              @if (part.matches) {
+                                <mark>{{ part.text }}</mark>
+                              } @else {
+                                {{ part.text }}
+                              }
+                            }
+                          </span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            </div>
             <div class="form-grid form-grid--address" formGroupName="receiverAddress">
               <label class="form-field">
                 <span>Flat No / Door No</span>
@@ -299,7 +332,7 @@
                   autocomplete="postal-code"
                   placeholder="6-digit PIN code"
                   required
-                  (input)="sanitizePinCode($event, 'receiver')"
+                  (input)="sanitizePinCode($event)"
                   [attr.aria-expanded]="receiverPincodeLookup().status === 'results'"
                   aria-controls="receiver-pincode-suggestions"
                   [attr.aria-invalid]="parcelForm.controls.receiverAddress.controls.pinCode.touched && parcelForm.controls.receiverAddress.controls.pinCode.invalid"
@@ -324,7 +357,7 @@
                           type="button"
                           role="option"
                           [attr.aria-selected]="false"
-                          (click)="selectPincodeOffice('receiver', office)"
+                          (click)="selectPincodeOffice(office)"
                         >
                           <strong>{{ office.postOfficeName }}</strong>
                           <span>{{ office.district }}, {{ office.state }}</span>

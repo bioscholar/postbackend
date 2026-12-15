@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { API_BASE_URL } from '../auth/auth.service';
@@ -9,7 +9,12 @@ export interface PincodeOffice {
   state: string;
 }
 
+export interface AddressSearchResult extends PincodeOffice {
+  pinCode: string;
+}
+
 const PINCODE_ENDPOINT = `${API_BASE_URL}/address/pincode`;
+const ADDRESS_SEARCH_ENDPOINT = `${API_BASE_URL}/address/search`;
 
 @Injectable({ providedIn: 'root' })
 export class PincodeService {
@@ -20,6 +25,20 @@ export class PincodeService {
       .get<unknown>(`${PINCODE_ENDPOINT}/${encodeURIComponent(pinCode)}`)
       .pipe(
         map(parsePincodeOffices),
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && error.status === 404
+            ? of([])
+            : throwError(() => error),
+        ),
+      );
+  }
+
+  search(query: string): Observable<AddressSearchResult[]> {
+    const params = new HttpParams().set('query', query.trim());
+    return this.http
+      .get<unknown>(ADDRESS_SEARCH_ENDPOINT, { params })
+      .pipe(
+        map(parseAddressSearchResults),
         catchError((error: unknown) =>
           error instanceof HttpErrorResponse && error.status === 404
             ? of([])
@@ -50,6 +69,31 @@ function parsePincodeOffices(response: unknown): PincodeOffice[] {
     }
 
     return { postOfficeName, district, state };
+  });
+}
+
+function parseAddressSearchResults(response: unknown): AddressSearchResult[] {
+  const records = unwrapOfficeRecords(response);
+  if (!records) {
+    throw new Error('The address search returned an invalid response.');
+  }
+
+  return records.map((record) => {
+    const postOfficeName = readString(
+      record,
+      'postOfficeName',
+      'postOffice',
+      'officeName',
+      'name',
+    );
+    const pinCode = readString(record, 'pinCode', 'pincode', 'postalCode');
+    const district = readString(record, 'district', 'districtName');
+    const state = readString(record, 'state', 'stateName');
+    if (!postOfficeName || !pinCode || !district || !state) {
+      throw new Error('The address search returned incomplete post office details.');
+    }
+
+    return { postOfficeName, pinCode, district, state };
   });
 }
 
@@ -87,6 +131,9 @@ function readString(
     const value = record[key];
     if (typeof value === 'string' && value.trim().length > 0) {
       return value.trim();
+    }
+    if (typeof value === 'number' && Number.isInteger(value)) {
+      return String(value);
     }
   }
   return null;
