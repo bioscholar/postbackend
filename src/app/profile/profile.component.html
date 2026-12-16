@@ -207,7 +207,7 @@
                   <div>
                     <p class="profile-eyebrow">ACCOUNT SETTINGS</p>
                     <h2 id="profile-edit-title">Edit Profile</h2>
-                    <p>Update your personal and company information.</p>
+                    <p>Update your personal information.</p>
                   </div>
                   <button
                     class="profile-edit-dialog__close"
@@ -262,15 +262,6 @@
                       <small class="profile-field__error">Enter a valid 10-digit mobile number.</small>
                     } @else if (profileForm.controls.mobileNumber.hasError('server')) {
                       <small class="profile-field__error">{{ profileForm.controls.mobileNumber.getError('server') }}</small>
-                    }
-                  </label>
-                  <label class="profile-field profile-field--wide">
-                    <span>Company Name</span>
-                    <input type="text" formControlName="companyName" autocomplete="organization" />
-                    @if (profileForm.controls.companyName.touched && profileForm.controls.companyName.hasError('maxlength')) {
-                      <small class="profile-field__error">Company name must be 120 characters or fewer.</small>
-                    } @else if (profileForm.controls.companyName.hasError('server')) {
-                      <small class="profile-field__error">{{ profileForm.controls.companyName.getError('server') }}</small>
                     }
                   </label>
                 </div>

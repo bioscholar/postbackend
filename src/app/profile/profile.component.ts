@@ -58,7 +58,6 @@ export class ProfileComponent implements OnInit {
       '',
       [Validators.required, Validators.pattern(/^[6-9]\d{9}$/)],
     ],
-    companyName: ['', Validators.maxLength(120)],
   });
 
   protected readonly passwordForm = this.formBuilder.nonNullable.group(
@@ -111,7 +110,6 @@ export class ProfileComponent implements OnInit {
       username: profile.username,
       email: profile.email,
       mobileNumber: profile.mobileNumber,
-      companyName: profile.companyName ?? '',
     });
     this.statusMessage.set('');
     this.isEditing = true;
@@ -151,7 +149,7 @@ export class ProfileComponent implements OnInit {
         username: values.username.trim(),
         email: values.email.trim(),
         mobileNumber: values.mobileNumber.trim(),
-        companyName: values.companyName.trim(),
+        companyName: this.profile()?.companyName ?? '',
       })
       .subscribe({
         next: (result) => {

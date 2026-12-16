@@ -58,6 +58,7 @@ describe('ProfileComponent API integration', () => {
     expect(element.textContent).toContain('admin@example.test');
     expect(element.textContent).toContain('9876543210');
     expect(element.textContent).toContain('Company Name—');
+    expect(element.querySelector('[formControlName="companyName"]')).toBeNull();
     expect(element.textContent).toContain('Administrator');
     expect(element.textContent).toContain('Active');
     expect(element.textContent).toContain('Dec 11, 2026');
@@ -87,7 +88,6 @@ describe('ProfileComponent API integration', () => {
     setField('username', 'updated.admin');
     setField('email', 'updated@example.test');
     setField('mobileNumber', '9123456780');
-    setField('companyName', 'Aroora Biotech');
     element
       .querySelector<HTMLButtonElement>('.profile-edit-dialog button[type="submit"]')
       ?.click();
@@ -101,7 +101,7 @@ describe('ProfileComponent API integration', () => {
       username: 'updated.admin',
       email: 'updated@example.test',
       mobileNumber: '9123456780',
-      companyName: 'Aroora Biotech',
+      companyName: '',
     });
     update.flush(null, { status: 204, statusText: 'No Content' });
     fixture.detectChanges();
@@ -233,9 +233,7 @@ describe('ProfileComponent API integration', () => {
     expect(
       element.querySelector<HTMLInputElement>('[formControlName="name"]')?.value,
     ).toBe('Test Administrator');
-    expect(
-      element.querySelector<HTMLInputElement>('[formControlName="companyName"]')?.value,
-    ).toBe('');
+    expect(element.querySelector('[formControlName="companyName"]')).toBeNull();
     element
       .querySelector<HTMLButtonElement>('.profile-edit-dialog__actions .profile-button--secondary')
       ?.click();
