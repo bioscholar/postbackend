@@ -4,7 +4,6 @@ export interface Profile {
   username: string;
   email: string;
   mobileNumber: string;
-  companyName: string | null;
   role: string;
   active: boolean;
   createdAt: string;
@@ -15,7 +14,6 @@ export interface UpdateProfileRequest {
   username: string;
   email: string;
   mobileNumber: string;
-  companyName: string;
 }
 
 export interface ChangePasswordRequest {
@@ -27,7 +25,6 @@ export interface ChangePasswordRequest {
 export function parseProfile(value: unknown): Profile {
   const record = unwrapProfile(value);
   const id = record['id'];
-  const companyName = record['companyName'] ?? record['company'] ?? null;
 
   if (
     (typeof id !== 'number' &&
@@ -38,8 +35,7 @@ export function parseProfile(value: unknown): Profile {
     typeof record['mobileNumber'] !== 'string' ||
     typeof record['role'] !== 'string' ||
     typeof record['active'] !== 'boolean' ||
-    typeof record['createdAt'] !== 'string' ||
-    (companyName !== null && typeof companyName !== 'string')
+    typeof record['createdAt'] !== 'string'
   ) {
     throw new Error('The profile API returned an invalid response.');
   }
@@ -50,7 +46,6 @@ export function parseProfile(value: unknown): Profile {
     username: record['username'],
     email: record['email'],
     mobileNumber: record['mobileNumber'],
-    companyName,
     role: record['role'],
     active: record['active'],
     createdAt: record['createdAt'],

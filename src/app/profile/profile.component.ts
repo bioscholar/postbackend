@@ -149,7 +149,6 @@ export class ProfileComponent implements OnInit {
         username: values.username.trim(),
         email: values.email.trim(),
         mobileNumber: values.mobileNumber.trim(),
-        companyName: this.profile()?.companyName ?? '',
       })
       .subscribe({
         next: (result) => {

@@ -50,14 +50,14 @@ describe('ProfileComponent API integration', () => {
     const request = http.expectOne(PROFILE_API_URL);
     expect(request.request.method).toBe('GET');
     expect(request.request.headers.get('Authorization')).toBe('Bearer test-jwt');
-    request.flush(profile);
+    request.flush({ ...profile, companyName: 'Aroora Biotech' });
     fixture.detectChanges();
 
     expect(element.textContent).toContain('Test Administrator');
     expect(element.textContent).toContain('test.admin');
     expect(element.textContent).toContain('admin@example.test');
     expect(element.textContent).toContain('9876543210');
-    expect(element.textContent).toContain('Company Name—');
+    expect(element.textContent).not.toContain('Company Name');
     expect(element.querySelector('[formControlName="companyName"]')).toBeNull();
     expect(element.textContent).toContain('Administrator');
     expect(element.textContent).toContain('Active');
@@ -101,7 +101,6 @@ describe('ProfileComponent API integration', () => {
       username: 'updated.admin',
       email: 'updated@example.test',
       mobileNumber: '9123456780',
-      companyName: '',
     });
     update.flush(null, { status: 204, statusText: 'No Content' });
     fixture.detectChanges();
@@ -117,7 +116,8 @@ describe('ProfileComponent API integration', () => {
 
     expect(element.textContent).toContain('Updated Administrator');
     expect(element.textContent).toContain('updated.admin');
-    expect(element.textContent).toContain('Aroora Biotech');
+    expect(element.textContent).not.toContain('Company Name');
+    expect(element.textContent).not.toContain('Aroora Biotech');
     expect(notifications.notifications().at(-1)).toMatchObject({
       type: 'success',
       message: 'Profile updated successfully.',
@@ -292,7 +292,6 @@ const profile: Profile = {
   username: 'test.admin',
   email: 'admin@example.test',
   mobileNumber: '9876543210',
-  companyName: null,
   role: 'ADMIN',
   active: true,
   createdAt: '2026-12-11T09:30:00',

@@ -228,11 +228,6 @@
   overflow-wrap: anywhere;
 }
 
-.profile-information__item--wide,
-.profile-field--wide {
-  grid-column: 1 / -1;
-}
-
 .profile-field {
   background: var(--surface-card);
 }
@@ -457,11 +452,6 @@
 
   .profile-information {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .profile-information__item--wide,
-  .profile-field--wide {
-    grid-column: auto;
   }
 
   .profile-edit-overlay {

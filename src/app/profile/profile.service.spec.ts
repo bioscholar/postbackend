@@ -53,7 +53,9 @@ describe('ProfileService', () => {
     const get = http.expectOne(PROFILE_API_URL);
     expect(get.request.method).toBe('GET');
     expect(get.request.headers.get('Authorization')).toBe('Bearer profile-jwt');
-    get.flush({ data: profileResponse });
+    get.flush({
+      data: { ...profileResponse, companyName: 'Aroora Biotech' },
+    });
     expect(loaded).toEqual(profile);
 
     const update: UpdateProfileRequest = {
@@ -61,7 +63,6 @@ describe('ProfileService', () => {
       username: 'updated.admin',
       email: 'updated@example.test',
       mobileNumber: '9123456780',
-      companyName: 'Aroora Biotech',
     };
     service.updateProfile(update).subscribe();
     const put = http.expectOne(PROFILE_API_URL);
@@ -107,6 +108,12 @@ const profileResponse = {
 };
 
 const profile: Profile = {
-  ...profileResponse,
-  companyName: null,
+  id: profileResponse.id,
+  name: profileResponse.name,
+  username: profileResponse.username,
+  email: profileResponse.email,
+  mobileNumber: profileResponse.mobileNumber,
+  role: profileResponse.role,
+  active: profileResponse.active,
+  createdAt: profileResponse.createdAt,
 };
